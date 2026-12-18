@@ -1,9 +1,9 @@
 import {bindGestures} from './gestures.js';
 import {intro,bahulu} from './story.js';
-import {WORLDS_UNLOCK,worldsUnlocked,standalonePractice,HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,strokeMark,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
+import {WORLDS_UNLOCK,worldsUnlocked,standalonePractice,heroPractice,HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,strokeMark,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
 
 // Public release label. This is independent of the local save format.
-const GAME_VERSION='2.0.0-rc.2';
+const GAME_VERSION='2.0.0';
 
 const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)];
 const icon=(name,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -58,8 +58,7 @@ function openBoard(next){
  document.body.classList.remove('at-home');
  document.body.classList.toggle('practice',state.practice);
  notice=null;flagOpen=false;hoverCell=0;
- if(state.reward)notice=state.level===HERO_START?
-  {pic:'super',title:'Meet Super Kopi!',body:'You have 1 Superhero charge. Use it to fill a correct seat once per attempt. Your next charge comes at Level 60.'}:
+ if(state.reward&&state.level!==HERO_START)notice=
   {pic:'super',title:'Super Kopi is back!',body:'You earned another Superhero charge. You now have '+charges(state)+(charges(state)===1?' charge.':' charges.')};
  document.documentElement.style.setProperty('--bg','url("./art/world-'+state.world+'.webp")');
  document.body.dataset.world=state.world;
@@ -85,6 +84,7 @@ function openBoard(next){
  });
  draw();save();
  if(state.practice){focusLesson();return}
+ if(state.level===HERO_START&&!progress.heroTrained)return meetHero();
  live('World '+(state.world+1)+', level '+levelNum()+'. '+state.n+' by '+state.n+' board. '+state.seats.size+' seated.'+(notice?' '+notice.title+' '+notice.body:''));
 }
 function patterns(val){
@@ -110,7 +110,7 @@ function focusLesson(){
  if(!step)return;
  if(step.action)control(step.action).focus({preventScroll:true});
  else focusBoard(step.tile);
- live('Step '+state.guide+' of '+lessons.length+'. '+instruction(step.text).replace(/<[^>]*>/g,''));
+ live('Step '+state.guide+' of '+(state.drill?2:lessons.length)+'. '+instruction(step.text).replace(/<[^>]*>/g,''));
 }
 function drawCells(){
  board.classList.toggle('patterned',progress.pattern);
@@ -127,7 +127,7 @@ function drawCell(el,i,step=null){
   else if(notice?.kind==='mistake'&&s.error?.i===i){img=icon('alert','alert');tag='Wrong seat'}
   else if(s.marks.has(i)){img=icon('x','xmark');tag='Excluded'}
   else if(s.flags.has(i)){el.style.setProperty('--flag',flagColours[s.flags.get(i)]);img=icon('flag');tag=flagNames[s.flags.get(i)]+' flag'}
-  const clue=s.hint?.i===i||notice?.target===i;
+  const clue=s.hint?.i===i||notice?.target===i||s.revealed===i;
   el.classList.toggle('focused',i===focus);el.classList.toggle('clue',clue);
   el.classList.toggle('filled',s.seats.has(i));
   if(s.seats.has(i))el.setAttribute('aria-disabled','true');else el.removeAttribute('aria-disabled');
@@ -163,7 +163,14 @@ function drawTools(){
  const h=control('hint');h.disabled=s.practice||!s.budget.hints||!!s.hint;
  h.innerHTML=icon('idea')+'Hint'+badge(s.budget.hints);h.title=s.practice?'Follow the highlighted step':'Highlight one correct seat';
  const a=control('superhero');a.disabled=!canHero(s);
- a.hidden=s.level<HERO_START;
+ a.hidden=!s.drill&&s.level<HERO_START;
+ a.classList.toggle('next-action',target==='superhero');
+ if(s.drill){
+  a.innerHTML=art('super')+'Superhero';
+  a.title='Free practice rescue';
+  a.setAttribute('aria-label','Superhero. Free practice rescue.');
+  return;
+ }
  a.innerHTML=a.hidden?'':art('super')+'Superhero'+badge(charges(s));
  a.title=s.heroUsed?'Used this attempt':!charges(s)?'Earn a charge every 10 new levels':'Reveal one correct seat';
  a.setAttribute('aria-label','Superhero. '+charges(s)+' saved. '+a.title);
@@ -182,10 +189,11 @@ function guidance(){
   if(notice.kind==='mistake'&&canUndo(s))actions=button('undo','Undo · +1 heart');
   actions+=button('dismiss','Close','link');
  }else if(guide){
-  title='Kopi’s tutorial';
+  title=s.drill?'Super Kopi practice':'Kopi’s tutorial';
+  const dots=s.drill?[1,2]:lessons;
   body=instruction(lesson(s).text);
-  steps='<span class="steps" aria-label="Step '+guide+' of '+lessons.length+'">'+lessons.map((_,i)=>'<i class="'+(i<guide?'done':'')+'"></i>').join('')+'</span>';
-  actions=button('skip','Skip tutorial','link');
+  steps='<span class="steps" aria-label="Step '+guide+' of '+dots.length+'">'+dots.map((_,i)=>'<i class="'+(i<guide?'done':'')+'"></i>').join('')+'</span>';
+  actions=s.drill&&s.heroUsed?button('finish-drill','Finish practice'):button('skip','Skip tutorial','link');
   pic='<span class="round">'+icon('idea')+'</span>';
  }else{
   message.classList.add('compact');
@@ -200,7 +208,7 @@ function draw(){
  $('#lives').setAttribute('aria-label',s.lives+(s.lives===1?' life left':' lives left'));
  $('#seated').textContent=s.seats.size+' of '+s.n+' seated';
  $('#meter').innerHTML=Array.from({length:s.n},(_,i)=>'<i class="'+(i<s.seats.size?'full':'')+'"></i>').join('');
- const pose=s.hint?'clue':notice?.kind==='mistake'?'oops':s.won?'yay':who.art;
+ const pose=s.drill?'super':s.hint?'clue':notice?.kind==='mistake'?'oops':s.won?'yay':who.art;
  const mascot=$('#mascot');mascot.src='./art/'+artPath(pose);mascot.alt=pose===who.art?who.name:'Kopi';
  drawCells();drawTools();guidance();
 }
@@ -241,9 +249,47 @@ function restore(){
  if(!undo(state))return;
  close();clearNote();sound('undo');draw();save();live('Undone. '+state.lives+(state.lives===1?' heart left.':' hearts left.'));
 }
+function meetHero(){
+ show('meet-hero',heroBanner()+
+  heading('Meet Super Kopi!','Kajang · Level 50')+
+  '<p>Stuck on a seat? Super Kopi can find a correct spot and place a kuih for you.</p>'+
+  '<p class="stamp">One charge unlocked · Free practice</p>'+
+  stack(button('train-hero','Try a free rescue')+button('skip-drill','Go straight to Level 50','link')),false,'moment');
+}
+function heroBanner(){
+ return '<div class="hero-sky">'+icon('spark')+art('super')+icon('spark')+'</div>';
+}
+function completeDrill(congrats){
+ if(!(state?.drill||currentDialog==='meet-hero'))return;
+ progress.heroTrained=true;
+ persist();
+ if(!congrats)return start(HERO_START,true);
+ show('hero-learned','<div class="win-art">'+icon('spark')+art('yay','portrait')+art('super','portrait')+icon('spark')+'</div>'+
+  heading('Congratulations!','Super Kopi practice complete')+
+  '<p>Now it’s easier to find a seat for everyone! Let’s move on to Level 50.</p>'+
+  '<p class="stamp">Free rescue complete · No charge used</p>'+
+  stack(button('begin-fifty','Play Level 50')),false,'celebration learned');
+}
+function askHero(s){
+ if(!canHero(s))return;
+ if(s.drill){
+  show('hero',art('super','portrait')+heading('Try a rescue?','Free practice')+
+   '<p>Super Kopi will fill one correct seat on this practice table. You’ll keep your charge for Level 50.</p>'+
+   stack(button('rescue','Deploy for free')+button('close','Back to practice','link')),true,'learned');
+  return;
+ }
+ const count=charges(s);
+ const next=HERO_START+10*s.p.heroEarned;
+ const refill=next<=LIMIT?'Next charge at '+worlds[Math.floor((next-1)/100)].city+' Level '+((next-1)%100+1)+'.':'You’ve earned all the charges on this journey.';
+ show('hero',art('super','portrait')+heading('Deploy Super Kopi?',count+(count===1?' charge saved':' charges saved'))+
+  '<p>Spend one charge to fill a correct seat. You can call Super Kopi <b>once per attempt</b>, even with extra charges saved.</p>'+
+  '<p class="stamp">'+refill+'</p>'+
+  stack(button('rescue','Deploy · 1 charge')+button('close','Save for later','alt')),true,'learned');
+}
 function rescue(){
- if(!canHero(state))return;
+ if(currentDialog!=='hero'||!canHero(state))return;
  close();const i=superhero(state);if(i===false)return;
+ if(state.drill){draw();sound('hero');focusLesson();return}
  notice={pic:'super',target:i,title:'Super Kopi to the rescue!',body:who.name+' is seated at '+label(i,state.n)+'. '+charges(state)+(charges(state)===1?' charge left.':' charges left.')};
  save();draw();sound(state.won?'win':'hero');live(notice.body);if(state.won)victory();
 }
@@ -280,6 +326,7 @@ function launch(){
 }
 function finishTutorial(completed=false){
  if(!state?.practice&&currentDialog!=='opening')return;
+ if(state?.drill)return completeDrill(false);
  if(state?.standalone)return home();
  progress.journey='meet';progress.practiceSave=null;progress.collection=[bahulu.id];
  home('',false);save();
@@ -307,19 +354,41 @@ function outOfHearts(){
 }
 function victory(){
  const s=state,crossed=levelNum()===100;
- const end=s.level===LIMIT;
- const next=end?'Main menu':crossed?'Meet '+worlds[s.world+1].name:'Play Level '+(levelNum()+1);
- const caption=s.level===WORLDS_UNLOCK&&s.firstClear?'Worlds unlocked! You can now choose a world from the main menu.':end?'All four worlds complete. Every table has its breakfast crew!':crossed?'All 100 tables in '+who.city+' are full!':'Every seat is filled.';
+ if(s.level===LIMIT)return finale();
+ if(s.level===WORLDS_UNLOCK&&s.firstClear){
+  show('victory',art('journey','travel-art')+heading('Worlds unlocked!','Kajang · Level 25 complete')+
+   '<p>We’re heading further afield! Finish Kajang to visit Ipoh, our next breakfast stop.</p>'+
+   '<p>Choose <b>Worlds</b> on the main menu to revisit earlier levels whenever you like.</p>'+
+   stack(button('next','Play Level 26')+button('see-worlds',icon('map')+' Explore Worlds','alt')+button('home','Main menu','link')),false,'moment');
+  return;
+ }
+ const next=crossed?'Meet '+worlds[s.world+1].name:'Play Level '+(levelNum()+1);
+ const caption=crossed?'Congratulations! You’ve cleared all 100 levels in '+who.city+'. Next stop, '+worlds[s.world+1].city+'!':'Every seat is filled.';
  show('victory','<div class="win-art">'+icon('spark')+art('yay','portrait')+art(who.art,'portrait')+icon('spark')+'</div>'+
  heading('Kopi’s on me, boss!',who.city+' · Level '+levelNum()+' complete')+
- '<p>'+caption+'</p>'+stack(button(end?'home':crossed?'unlock':'next',next)+button('replay','Play again','link')+(end?'':button('home','Main menu','link'))),false,'celebration');
+ '<p>'+caption+'</p>'+stack(button(crossed?'unlock':'next',next)+button('replay','Play again','link')+button('home','Main menu','link')),false,'celebration');
 }
 function unlock(){
- let w=worlds[state.world+1];
+ const w=worlds[state.world+1];
  show('unlock','<div class="destination" style="--photo:url(./art/world-'+(state.world+1)+'.webp)">'+art(w.art)+'</div>'+
- heading(w.name,'World '+(state.world+2)+' unlocked')+'<p>Welcome to '+w.place+', '+w.city+'!</p>'+stack(button('next','Play Level 1')+button('home','Main menu','link')),false);
+  heading('Welcome to '+w.city+'!','World '+(state.world+2)+' unlocked')+
+  '<p>Congratulations on finishing '+who.city+'! '+w.name+' is waiting at '+w.place+'.</p>'+
+  stack(button('next','Play '+w.city+' Level 1')+button('home','Main menu','link')),false,'arrival');
+}
+function finale(){
+ const crew=[worlds[0].art,worlds[1].art,'yay',worlds[2].art,worlds[3].art];
+ show('victory','<div class="group-photo" role="img" aria-label="Kopi celebrates with '+worlds.map(w=>w.name).join(', ')+'">'+crew.map(k=>art(k)).join('')+'</div>'+
+  heading('Congratulations!','All four worlds complete · 400 / 400')+
+  '<p>From Kajang to Penang, you found a seat for everyone. You’ve reached the last level, but our journey is just beginning.</p>'+
+  '<p class="tagline">Ready for our next adventure?</p>'+
+  stack(button('see-worlds',icon('map')+' Revisit Worlds')+button('home','Main menu','alt')+button('replay','Play again','link')),false,'moment finale');
 }
 function pause(){
+ if(state.drill){
+  show('pause',heading('Practice paused','Super Kopi')+stack(button('resume','Resume')+
+   button('retry','Restart practice','alt')+button('skip','Skip to Level 50','link')),true);
+  return;
+ }
  if(state.won)return victory();if(!state.lives)return outOfHearts();
  show('pause',heading('Game paused',state.practice?'Kopi’s tutorial':who.city+' · Level '+levelNum())+'<p class="tagline">Susun Kuih, Jangan Kacau!</p>'+
  stack(button('resume','Resume')+button('options',icon('sliders')+' Options','alt')+button('guide',icon('book')+' How to play','alt')+
@@ -337,7 +406,13 @@ function showWorlds(){
    '<div class="place"><strong>'+w.city+'</strong><span>'+w.name+'</span></div>'+
    '<div class="stats">'+(locked?icon('lock')+' Finish '+worlds[i-1].city:count+' / 100 cleared')+'</div></button>';
  });
- show('worlds',html+'</div><p class="small">'+progress.cleared+' of 400 levels cleared</p>',true,'mapbox');
+ show('worlds',html+'</div><div class="map-footer"><span>'+progress.cleared+' of 400 levels cleared</span>'+
+  button('future',icon('spark')+' Coming soon','alt')+'</div>',true,'mapbox');
+}
+function showFuture(){
+ show('future',art('journey','travel-art')+heading('Where to next?','More worlds coming soon')+
+  '<p>Kopi’s packing his map for another breakfast trip. Join the gang to discover the best kuih soon!</p>'+
+  stack(button('worlds',icon('map')+' Back to Worlds')),true,'moment');
 }
 function showLevels(index,page){
  if(!canBrowseWorlds()||!Number.isInteger(index)||index<0||index>=worlds.length||index*100>progress.cleared)return;
@@ -369,12 +444,15 @@ function confirmStart(level){
 }
 function returnFromDialog(){
  if(currentDialog==='learned')return meetLulu();
+ if(currentDialog==='meet-hero'||currentDialog==='hero-learned')return;
+ if(currentDialog==='future')return showWorlds();
+ if(currentDialog==='hero'){close();if(state.drill)focusLesson();else control('superhero').focus({preventScroll:true});return}
  if(currentDialog==='book'||currentDialog==='confirm'){showLevels(worldPage.index,worldPage.page);return}
  if(currentDialog==='warning'){options('erase');return}
  if(currentDialog==='guide'){endGuide();return}
  if(!state){close();return}
  if(currentDialog==='options'||currentDialog==='restart'){pause();return}
- if(state.won)victory();else if(!state.lives)outOfHearts();else close();
+ if(state.won)victory();else if(!state.lives)outOfHearts();else {close();if(state.drill)focusLesson()}
 }
 function selectMode(mode){
  if(state.won||!state.lives||(state.practice&&lesson(state)?.action!==mode))return;
@@ -422,17 +500,20 @@ function act(a){
  case 'hint':if(hint(s)){
   notice=null;flagOpen=false;save();draw();live(s.hint.text);sound('hint');
  }return;
- case 'superhero':
-  if(canHero(s))show('hero',art('super','portrait')+heading('Call Super Kopi?',charges(s)+' saved')+
-  '<p>Use one charge to fill a correct seat. Super Kopi can help once this attempt.</p>'+stack(button('rescue','Reveal a seat')+button('close','Cancel','link')));
-  break;
+ case 'superhero':askHero(s);break;
+ case 'train-hero':if(currentDialog==='meet-hero')openBoard(heroPractice(progress));break;
+ case 'skip-drill':if(currentDialog==='meet-hero')completeDrill(false);break;
+ case 'finish-drill':if(s.drill&&s.heroUsed)completeDrill(true);break;
+ case 'begin-fifty':if(currentDialog==='hero-learned')start(HERO_START,true);break;
  case 'rescue':rescue();return;
  case 'pause':pause();break;
  case 'close':case 'resume':returnFromDialog();break;
  case 'worlds':showWorlds();break;
+ case 'future':if(canBrowseWorlds())showFuture();break;
+ case 'see-worlds':if(s?.won&&worldsUnlocked(progress)){save();home('',false);showWorlds()}break;
  case 'restart':show('restart',heading('Start over?')+'<p>Clear the board and start with three hearts, three hints and one Undo.'+(s.practice?'':' Spent Superhero charges stay spent.')+'</p>'+stack(button('retry',s.practice?'Restart tutorial':'Restart level')+button('pause','Cancel','link')));break;
  case 'replay':if(s.level===1){home('',false);meetLulu()}else start(s.level);break;
- case 'retry':if(s.standalone)openBoard(standalonePractice(progress));else start(s.level);break;
+ case 'retry':if(s.drill)openBoard(heroPractice(progress));else if(s.standalone)openBoard(standalonePractice(progress));else start(s.level);break;
  case 'unlock':unlock();break;
  case 'next':start(s.level+1);break;
  }
@@ -612,7 +693,7 @@ function guide(index,rules=false){
    '<p><b>Flag</b> marks a possible seat. Choose a colour, then tap the same flag again to remove it.</p>'+
    '<p><b>Double-click or double-tap</b> a tile to seat a character, even on an × or a flag. You can also select <b>Place</b> and tap once. A mistake costs one heart. <b>Undo</b> restores the last lost heart once per attempt.</p>'+
    '<p><b>Hint</b> highlights a correct seat. Restarts and retries give you three hints, three hearts and one Undo.</p>'+
-   '<p><b>Superhero</b> arrives with one charge at Kajang Level 50. Get another every ten new levels from Level 60. Charges stack across worlds. Use one per attempt to fill a seat. Restarting won’t refund a charge.</p>'+
+   '<p><b>Superhero</b> arrives with one charge at Kajang Level 50. The guided rescue is free. Confirm a real rescue or save it for later. Get another charge every ten new levels from Level 60. Charges stack across worlds. Use one per attempt to fill a seat. Restarting won’t refund a charge.</p>'+
    '<h3>Keyboard shortcuts</h3><p><kbd>← ↑ ↓ →</kbd> Move &nbsp; <kbd>Space</kbd> Select &nbsp; <kbd>Esc</kbd> Pause</p>'+
    '<p><kbd>X</kbd> Exclude &nbsp; <kbd>F</kbd> Flag &nbsp; <kbd>P</kbd> Place</p>'+
   '</div>'+button('end-guide','Done'):

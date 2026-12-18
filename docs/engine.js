@@ -102,7 +102,7 @@ export function inspect(grid,placed=[],excluded=[]){
 export const HERO_START=50;
 const earnedThrough=level=>level<HERO_START?0:1+Math.floor((level-HERO_START)/10);
 export function freshProgress(seed=0){
- return {seed,cleared:0,current:1,heroEarned:0,spent:0,sound:true,pattern:false,colour:0,music:true,started:false,saved:null,journey:"intro",practiceSave:null,collection:[]};
+ return {seed,cleared:0,current:1,heroEarned:0,heroTrained:false,spent:0,sound:true,pattern:false,colour:0,music:true,started:false,saved:null,journey:"intro",practiceSave:null,collection:[]};
 }
 export function readProgress(text,seed){
  const p=freshProgress(seed);
@@ -110,6 +110,9 @@ export function readProgress(text,seed){
   const d=JSON.parse(text);
   if(!d||!validIndex(d.cleared,LIMIT+1))return p;
   p.cleared=d.cleared;
+  // Saves from before this lesson keep their active board. A reload during
+  // training returns to the invitation without granting another charge.
+  p.heroTrained=p.cleared>=HERO_START||d.heroTrained===true;
   if(Number.isInteger(d.seed))p.seed=d.seed>>>0;
   // Old versions granted charges from Level 10. Rebuild the balance from
   // legitimate milestones, honouring prior spending without carrying over debt.
@@ -152,6 +155,9 @@ export const lessons=[
 ];
 export function lesson(s){
  if(!s.practice||s.won)return null;
+ if(s.drill)return s.heroUsed?
+  {action:'finish-drill',text:'Super Kopi found <strong>'+label(s.revealed,s.n)+'</strong> and filled it for you. Your charge is safe.'}:
+  {action:'superhero',text:'Choose the highlighted <strong>Superhero</strong> button, then confirm the free rescue.'};
  const step=lessons[s.guide-1];
  if(s.mode!==step.mode)return {action:step.mode,double:step.mode==='place'?step.tile:undefined,text:step.ask};
  if(!step.path)return {tile:step.tile,text:step.tap};
@@ -168,6 +174,11 @@ const practiceBoard=p=>makeBoard(p,0,Array.from(PRACTICE_GRID,Number));
 // A menu replay never reads a tutorial checkpoint or advances the opening story.
 export function standalonePractice(p){
  return {...practiceBoard(p),standalone:true};
+}
+// The drill never receives a writable reference to campaign progress.
+export function heroPractice(p){
+ const sandbox={...freshProgress(p.seed),heroEarned:1};
+ return {...standalonePractice(sandbox),drill:true};
 }
 export function practice(p,continuing=false){
  if(!p.started&&p.journey!=='meet')p.journey='tutorial';
@@ -202,7 +213,7 @@ export function attempt(p,level,original=false){
 }
 export function charges(s){return s.p.heroEarned-s.p.spent}
 export function canUndo(s){return !s.practice&&!s.won&&s.error!==null&&s.budget.undo}
-export function canHero(s){return s.level>=HERO_START&&!s.won&&s.lives>0&&!s.heroUsed&&charges(s)>0}
+export function canHero(s){return (s.drill===true||s.level>=HERO_START)&&!s.won&&s.lives>0&&!s.heroUsed&&charges(s)>0}
 function help(s){
  const {grid,n,seats,solution}=s;
  const open=grid.map((_,i)=>i).filter(i=>![...seats].some(j=>blocks(i,j,grid,n)));
@@ -253,7 +264,10 @@ export function superhero(s){
  if(!canHero(s))return false;
  const i=(s.hint||help(s))?.i;
  if(i===undefined)return false;
- s.heroUsed=true;s.p.spent++;seat(s,i);return i;
+ s.heroUsed=true;
+ if(s.drill){s.revealed=i;s.guide=2}
+ else s.p.spent++;
+ seat(s,i);return i;
 }
 // A stroke never consumes a heart or overwrites a seat or a coloured flag.
 export function strokeMark(s,i,erase){

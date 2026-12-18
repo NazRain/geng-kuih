@@ -2,11 +2,22 @@
 
 *Malaysian Food Adventure · Susun Kuih, Jangan Kacau!*
 
-All builds below are private previews. Dates use Malaysia time (UTC+8). The short IDs identify the original Site source history. A new GitHub repository will have its own commit IDs. The first two builds had no in-game version label.
+Version 2.0.0 is the first stable release. Earlier builds were private previews. Dates use Malaysia time (UTC+8). The short IDs identify the original Site source history. A new GitHub repository will have its own commit IDs. The first two builds had no in-game version label.
 
 ## [Unreleased]
 
-The public launch is pending playtesting. Record future changes here before tagging the next build.
+Record changes for the next version here.
+
+## [2.0.0] - 2026-12-18
+
+### First stable release
+
+- Join Kopi and four kuih friends for 400 puzzles in Kajang, Ipoh, Melaka and Penang. Each neighbourhood has 100 levels.
+- Win Kajang Level 25 for an introduction to Worlds. Revisit cleared levels, see which destinations are still locked and open the Coming Soon postcard.
+- Meet Super Kopi upon entering Kajang Level 50. Practise a guided rescue for free or skip ahead to the real board. Training leaves all charges, hearts and notes intact.
+- Choose whether to use one charge or save it. The confirmation shows when the next one becomes available. Earn another charge every ten new levels and use at most one per attempt.
+- Celebrate each completed world. Finish Penang Level 100 to see the whole breakfast crew and revisit all four worlds.
+- Preserve existing progress on the same site and keep the test page separate from the release game.
 
 ## [2.0.0-rc.2] - 2026-12-17
 

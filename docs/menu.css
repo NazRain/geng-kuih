@@ -240,3 +240,56 @@ dialog.storybook{width:min(546px,calc(100vw - 24px));padding:0;overscroll-behavi
 @media(min-aspect-ratio:1/1) and (max-width:440px){
  #home{padding-bottom:72px}
 }
+
+/* Enamel postcards for new stops and the end of the journey. */
+.world-grid .destination-card:disabled{
+ filter:grayscale(1);background:#e9e7e3;color:#49463f;border-color:#756f66;box-shadow:0 3px #756f66
+}
+.destination-card:disabled .photo{filter:brightness(.76)}
+.destination-card:disabled .stats{font-weight:700;color:#433e38}
+.map-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap;color:var(--teal);font-weight:700}
+.map-footer .alt{color:var(--teal);font-size:1rem}
+.moment{width:min(490px,94vw);padding:clamp(18px,3.3svh,29px) clamp(18px,5vw,35px)}
+.moment .travel-art,.hero-sky,.group-photo{
+ display:flex;position:relative;align-items:center;justify-content:center;
+ width:100%;height:clamp(108px,24svh,192px);border-radius:16px;border:var(--rim);
+ object-fit:cover;object-position:50% 52%;margin-bottom:19px;overflow:hidden
+}
+.hero-sky{
+ background:radial-gradient(circle at 50% 65%,#fff7ac 0%,transparent 66%),
+ repeating-conic-gradient(from 5deg at 50% 65%,#ffe074 0deg 13deg,#ffbe40 13deg 26deg);
+ gap:6%
+}
+.hero-sky img{height:94%;max-width:62%;filter:drop-shadow(2px 6px 0 #58200926)}
+.hero-sky svg{width:9%;height:auto;color:#feffec;filter:drop-shadow(1px 2px 0 #874008)}
+.hero-sky svg:last-child{transform:translateY(-30%) rotate(18deg)}
+.moment h2,.arrival h2,.learned h2{max-width:100%;text-wrap:balance}
+.moment p,.arrival p,.learned p{line-height:1.45;text-wrap:pretty}
+.moment p+p{margin-top:9px}
+dialog .stamp{display:inline-block;font-size:.96rem;font-weight:700;color:var(--teal);margin-top:16px;border-block:1px solid #d4b06e;padding:9px 2px}
+.moment .stack,.learned .stack{margin-top:18px}
+.moment .stack button,.learned .stack button,.arrival .stack button{white-space:normal}
+.moment.finale{width:min(570px,94vw)}
+.group-photo{
+ background:linear-gradient(to bottom,#fff4da00 20%,#ffdf92a3 74%,#ffc460 75%,#e89c43 100%),url(./art/world-3.webp) center 54%/cover;
+ align-items:end;height:clamp(134px,26svh,220px);padding:0 1.5% 4%
+}
+.group-photo img{width:20.8%;flex:0 0 auto;height:75%;object-position:bottom;filter:drop-shadow(0 2px 2px #5b230b75)}
+.group-photo img:nth-child(3){width:26%;z-index:1}
+.group-photo img+img{margin-left:-2.5%}
+.group-photo img:nth-child(even){transform:translateY(-9%)}
+.finale .tagline{font-size:clamp(1.26rem,5vw,1.7rem)}
+@media(max-width:540px){
+ .map-footer{justify-content:center;font-size:.94rem}
+ .map-footer .alt{width:100%}
+ .moment h2,.arrival h2,.learned h2{font-size:clamp(1.4rem,7vw,2rem)}
+ .mapbox h2{font-size:clamp(1.35rem,6.8vw,1.8rem)}
+ .mapbox .world-grid{margin-top:14px}
+ .mapbox .world-grid .photo{height:clamp(76px,13svh,105px)}
+ .moment .travel-art,.hero-sky,.group-photo{height:clamp(102px,19svh,154px)}
+ .moment .stack{gap:10px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .moment .travel-art,.hero-sky,.group-photo{height:96px;margin-bottom:10px}
+ .moment .stack{margin-top:12px}
+}

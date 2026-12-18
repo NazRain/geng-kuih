@@ -1,10 +1,10 @@
-# Geng Kuih v2.0.0-rc.2
+# Geng Kuih v2.0.0
 
 A Malaysian breakfast puzzle game for desktop and touch. Play opens Kopi’s journey across Malaysia. Players can start or skip the tutorial on the opening screen. Kopi guides each move. You can use gestures or the highlighted tools. Pause and Skip tutorial remain available. Completing the first tutorial opens a congratulations card. Choose Meet Lulu to see her Kuih Bahulu story before the first empty 4×4 board in Kajang. Skipping goes straight to her story. Continue restores the last unfinished board on this browser. There are four worlds of 100 levels each. The game uses local assets and has no tracking or remote game account.
 
 ## About and credits
 
-Select About beside the version on the main menu. This opens the game description, AI and creator credits, font licences, disclaimer and local save notice. Closing About leaves the current board and tutorial unchanged. See CHANGELOG.md for the private build history.
+Select About beside the version on the main menu. This opens the game description, AI and creator credits, font licences, disclaimer and local save notice. Closing About leaves the current board and tutorial unchanged. See CHANGELOG.md for the release history.
 
 ## Menu and play
 
@@ -19,6 +19,12 @@ In Exclude mode, tap a tile once to mark or clear an ×. Double-click or double-
 Hold and drag across empty tiles to mark a line. Start on an × to erase. Strokes skip flags and seated characters. Select Flag to leave a coloured note. Use the arrow keys to move focus, Space to act, X to exclude, F to flag, P to place and Esc to pause.
 
 Each fresh level, replay, retry and manual restart begins with no pre-filled seats or notes, three hearts, three hints and one Undo. Undo becomes available after a mistake. A player can use an unspent Undo to recover the final heart before choosing Try again. The Superhero button appears when you enter World 1 Level 50, with one charge. You gain another at Level 60, then each tenth new level across all worlds. Replaying these levels never awards a second charge. A charge fills a correct seat, once per attempt. Restarting does not refund a charge. Clear a full world to unlock the next.
+
+## Milestones
+
+The first win on Kajang Level 25 introduces Worlds. Locked destinations remain grey until the previous world is complete. Choose Coming soon for a preview of future adventures. Completing each world opens the next destination. The final Penang table brings the whole group together and links back to the world map.
+
+On first entry to Kajang Level 50, try a free rescue. The practice table is separate from the campaign. Use the highlighted Superhero button, confirm the free rescue, check the seat, then choose Finish practice. Each campaign rescue shows the current balance and the next available reward. Choosing Save for later keeps all charges and leaves the board untouched.
 
 ## Saving
 
