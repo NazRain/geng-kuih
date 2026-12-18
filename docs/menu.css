@@ -1,0 +1,115 @@
+/* Breakfast at the roadside stall */
+body.at-home :is(header,main,.scenery),body:not(.at-home) #home{display:none}
+#home{
+ --w:min(39vw,61svh,566px);
+ position:relative;min-height:100svh;display:flex;align-items:center;padding:5svh 0 6svh;
+ background:linear-gradient(0deg,#26100636,transparent 35%),url(./art/breakfast.webp) 54% 27% / cover no-repeat #fed587
+}
+.welcome{width:var(--w);margin-left:calc(26.5% - var(--w)/2);text-align:center}
+.sign{
+ position:relative;isolation:isolate;transform:rotate(-2.6deg);padding:7% 4% 6.4%;
+ background:radial-gradient(ellipse at 38% -30%,#19756a,#085951 58%,#04433e);border:4px solid var(--ink);
+ border-radius:10% / 14%;box-shadow:0 6px 0 #112e26,0 9px 0 #362113,0 16px 24px #35140055,inset 0 0 0 5px var(--paper),inset 0 0 0 8px #094e44,inset 0 0 0 10px #efd694;
+ color:var(--paper)
+}
+.sign i:before,.sign i:after{content:'';position:absolute;top:6%;left:5%;width:2%;aspect-ratio:1;border-radius:50%;background:linear-gradient(125deg,#fff6c7,#cd8936);box-shadow:0 1px 0 2px #12332a}
+.sign i:after{left:auto;right:5%}
+.sign i+i:before,.sign i+i:after{top:auto;bottom:6%}
+.edition{font-weight:700;font-size:clamp(.7rem,calc(var(--w)*.033),1.15rem);color:#ffd26d;letter-spacing:.13em;text-transform:uppercase}
+#game-title{display:block;color:var(--paper);font-size:calc(var(--w)*.255);letter-spacing:-.062em;line-height:.84;text-shadow:0 .039em #ba6334,0 .064em #391c0f,0 .079em .03em #112f27;margin:3% auto 6%}
+#game-title span{display:block}
+.sign p{font:700 calc(var(--w)*.076)/1.12 Caveat,cursive;color:#ffda73}
+.glint{position:absolute;color:#ffca4c;width:8%;height:auto;aspect-ratio:1;filter:drop-shadow(0 2px #573016)}
+.g1{left:11%;top:54%}.g2{width:6%;right:10%;top:28%}
+.choices{display:grid;margin:9% auto 0;width:76%;gap:clamp(12px,1.85svh,20px);justify-items:stretch}
+.choices button,.music-button{
+ background:var(--paper);color:var(--teal);border:3px solid var(--ink);border-radius:24px;
+ min-height:clamp(48px,calc(var(--w)*.132),74px);box-shadow:inset 0 -5px #ecc689,inset 0 3px 0 #fffdf4,0 4px var(--ink),0 8px 12px #34160052;
+ font:700 clamp(1.1rem,calc(var(--w)*.054),1.95rem)/1 var(--font);letter-spacing:-.025em;gap:.6em;padding:0 6px 3px
+}
+.choices svg{width:1.08em;height:1.08em}
+#launch{background:var(--gold);box-shadow:inset 0 -6px #e99731,inset 0 4px #ffeb9e,0 5px var(--ink),0 8px 12px #34160052;color:var(--ink);font-size:clamp(1.55rem,calc(var(--w)*.075),2.5rem);min-height:clamp(66px,calc(var(--w)*.18),98px);gap:.43em}
+#launch svg{width:.88em;height:.88em}
+#launch b{font-weight:700}
+#launch small{display:block;font:700 clamp(.84rem,calc(var(--w)*.033),1.1rem)/1 DM,sans-serif;margin-top:4px;letter-spacing:0}
+#home-status:empty{display:none}
+#home-status:not(:empty){background:#173c33f7;color:var(--paper);border-radius:14px;padding:8px 14px}
+.music-button{position:absolute;top:max(20px,env(safe-area-inset-top));right:max(2vw,18px);min-height:0;border-radius:50%;height:54px;width:54px;border-width:2.5px;padding:0 0 4px}
+.music-button svg{width:25px}
+nav [data-act=game-music]{position:relative}
+:is(.music-button,nav [data-act=game-music])[aria-pressed=false]:after{content:'';width:67%;height:3px;position:absolute;transform:rotate(45deg);background:var(--red);box-shadow:0 0 0 1.7px var(--paper);border-radius:4px}
+@media (hover:hover){
+ .choices button:hover,.music-button:hover{transform:translateY(-3px);filter:brightness(1.06)}
+}
+@media (min-aspect-ratio:2/1){
+ #home{background-position:54% 34%}
+}
+@media (max-aspect-ratio:5/4) and (min-aspect-ratio:1/1){
+ #home{--w:43vw;background-position:57% 25%}
+ .choices{width:87%}
+}
+@media (max-aspect-ratio:1/1){
+ #home{--w:min(79vw,46svh,468px);display:block;min-height:100svh;padding:max(16px,3svh) 0 max(26px,4.5svh);
+ background:linear-gradient(0deg,#30170652,transparent 38%),url(./art/breakfast.webp) 92% 50% / cover no-repeat #88502a}
+ .welcome{position:relative;margin:auto;width:var(--w);min-height:92.5svh;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:36svh}
+ .sign{width:100%;padding:7% 5% 6%;transform:rotate(-2.5deg);border-radius:27px;border-width:3px;box-shadow:0 4px 0 #352114,0 9px 16px #35140055,inset 0 0 0 4px var(--paper),inset 0 0 0 6px #094e44,inset 0 0 0 7px #efd694}
+ .edition,.glint{display:none}
+ #game-title{margin:0 auto 4%;font-size:calc(var(--w)*.168)}
+ #game-title span{display:inline}
+ .sign p{font-size:calc(var(--w)*.081)}
+ .choices{width:95%;gap:clamp(11px,1.8svh,19px);margin:0}
+ .choices button{min-height:clamp(47px,6.9svh,68px);font-size:clamp(1.15rem,2.6svh,1.65rem);border-radius:19px}
+ #launch{min-height:clamp(63px,8.9svh,90px);font-size:clamp(1.6rem,3.75svh,2.2rem)}
+ .music-button{width:44px;height:44px;right:10px;top:max(12px,env(safe-area-inset-top));box-shadow:inset 0 -3px #ecc689,0 2px var(--ink)}
+ .music-button svg{width:21px}
+}
+@media (max-aspect-ratio:1/1) and (max-width:525px){
+ .sign{left:-4%;width:96%}
+ #home{background-position:center,82% center}
+}
+@media (min-aspect-ratio:1/1) and (max-height:570px){
+ #home{--w:min(41vw,79svh);padding:18px 0}
+ .sign{border-width:2px;border-radius:24px}
+ #game-title{font-size:calc(var(--w)*.166);margin:2% auto 5%}
+ #game-title span{display:inline}
+ .sign p{font-size:calc(var(--w)*.077)}
+ .edition,.glint{display:none}
+ .choices{gap:11px;width:90%;margin-top:7%}
+ .choices button{border-radius:16px;min-height:40px;font-size:1rem;border-width:2px}
+ #launch{font-size:1.25rem;min-height:52px}
+ #launch small{font-size:.74rem}
+}
+.settings .options{margin:20px auto 10px}
+.settings .setting{height:55px}
+.settings .setting svg{color:var(--teal)}
+.settings .setting b{min-width:58px}
+.settings .setting[aria-checked=false] b{background:#e1d6bd;color:#574531}
+.settings .setting[aria-checked=false] svg{color:#6d5c48}
+.settings .setting:last-child{border-bottom:1px solid #d6c5a0}
+.settings .erase{color:#a93124;min-height:44px}
+.warning{color:#9d2c20}
+.warning>svg{width:39px;height:39px}
+.warning h2{color:inherit}
+.warning p{color:var(--ink);margin:13px auto}
+.warning .danger{color:white;background:#aa3223}
+dialog.manual{width:min(660px,calc(100vw - 24px));padding:25px clamp(14px,3vw,29px)}
+.manual h2{font-size:clamp(1.47rem,4vw,2rem)}
+.manual img{display:block;width:100%;height:auto;max-height:49svh;aspect-ratio:758/504;object-fit:contain;margin:0 auto;border-radius:15px}
+.manual p{text-align:left;font-size:clamp(.98rem,2vw,1.08rem);margin:16px 2px 0;min-height:4.2em}
+.manual p b{color:var(--teal)}
+.manual .pager{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:17px}
+.pager button{min-width:100px;flex:1}
+.manual .eyebrow{letter-spacing:.085em;font-size:.81rem}
+@media (max-height:570px) and (min-aspect-ratio:3/2){
+ dialog.manual{display:grid;grid-template-columns:46% 1fr;gap:8px 16px;padding:20px;width:min(850px,96vw)}
+ .manual img{grid-column:1;grid-row:1/5;align-self:center;max-height:75svh}
+ .manual h2,.manual p,.manual .pager{margin:0}
+ .manual h2{font-size:1.3rem}
+ .manual p{font-size:.94rem}
+ .manual button.alt,.manual button.primary{padding:6px}
+}
+
+@media (max-width:399px){
+ .mast nav{gap:6px}
+ .mast .sound{display:none}
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en-MY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff7df">
+<title>Geng Kuih — Malaysian Food Adventure</title>
+<meta name="description" content="Susun Kuih, Jangan Kacau! Help the neighbourhood find a seat at breakfast in four Malaysian neighbourhoods.">
+<link rel="icon" href="./art/kopi.png">
+<link rel="preload" as="font" href="./fonts/display.woff" type="font/woff" crossorigin>
+<link rel="preload" as="image" href="./art/breakfast.webp">
+<link rel="stylesheet" href="./game.css">
+<link rel="stylesheet" href="./menu.css">
+</head>
+<body class="at-home">
+<audio id="ambience" src="./art/morning.mp3" preload="none" loop></audio>
+<div class="scenery" aria-hidden="true"></div>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+ <defs>
+ <symbol id="i-tile" viewBox="0 0 48 48"><rect x="1" y="1" width="46" height="46" rx="8" fill="#07524d" stroke="#063833" stroke-width="2"/><rect x="4" y="4" width="40" height="40" rx="5" fill="none" stroke="#fff2c8" stroke-width="1.5"/><g fill="#fff3d4" stroke="none"><path d="M24 6Q12 17 24 21Q36 17 24 6M24 42Q12 31 24 27Q36 31 24 42M6 24Q17 12 21 24Q17 36 6 24M42 24Q31 12 27 24Q31 36 42 24"/><path fill="#ffd36d" d="M8 8Q15 8 15 15Q8 15 8 8M40 8Q33 8 33 15Q40 15 40 8M8 40Q15 40 15 33Q8 33 8 40M40 40Q33 40 33 33Q40 33 40 40"/></g><circle cx="24" cy="24" r="5" fill="#e45639" stroke="#fff3d4" stroke-width="2"/></symbol>
+ <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15m8-12v15"/></symbol>
+ <symbol id="i-location" viewBox="0 0 24 24"><path fill="#df503a" stroke-width="1.7" d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3.1" fill="#fff3d4" stroke-width="1.4"/></symbol>
+ <symbol id="i-flag" viewBox="0 0 24 24"><path fill="var(--flag,#e44336)" stroke="#432818" stroke-width="1.6" d="M5 3C10-1 14 7 21 3v11c-6 4-11-4-16 0Z"/><path stroke="#432818" d="M5 2v20m-3 0h7"/></symbol>
+ <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+ <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><g stroke="none" fill="currentColor"><rect x="5" y="3" width="5" height="18" rx="1.7"/><rect x="14" y="3" width="5" height="18" rx="1.7"/></g></symbol>
+ <symbol id="i-heart" viewBox="0 0 32 30"><path d="M16 28C12 25 1.5 18 1.5 10 1.5 1 12-1 16 7c4-8 14.5-6 14.5 3C30.5 18 20 25 16 28Z" fill="currentColor" stroke="var(--heartedge,#59251a)" stroke-width="2"/><path d="M6 10Q6 7 9 7" stroke="white" stroke-width="2.5"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path stroke-width="3.3" d="m5 5 14 14M5 19 19 5"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path stroke-width="3" d="m4 12 5 5 11-11"/></symbol>
+ <symbol id="i-undo" viewBox="0 0 24 24"><path stroke-width="2.4" d="m9 3-7 6 7 6M3 9h12a6 6 0 1 1 0 12H9"/></symbol>
+ <symbol id="i-idea" viewBox="0 0 32 32"><path fill="#ffcb3b" stroke="#563418" d="M12 23c0-5-5-5-5-11a9 9 0 0 1 18 0c0 6-5 6-5 11z"/><path d="M13 26h6m-5 3h4M2 5l2 2m24 0 2-2M1 15h2m26 0h2"/><path stroke="white" stroke-width="2.4" d="M12 11q0-3 3-3"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path fill="var(--star,#ffba29)" stroke-width="1.8" d="m12 2 3.2 6.3 7 .9-5.1 5 .9 7-6-3.3-6 3.3 1-7-5-5 6.9-.9z"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect fill="currentColor" x="4" y="10" width="16" height="12" rx="3" stroke="none"/><path stroke-width="2.6" d="M7 11V8a5 5 0 1 1 10 0v3"/><path stroke="#fff4dc" stroke-width="2.7" d="M12 15v2"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C14 9 15 10 24 12 15 14 14 15 12 24 10 15 9 14 0 12 9 10 10 9 12 0"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3v.2"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fffbed"/><path d="M12 6v7m0 4v.1" stroke-width="3"/></symbol>
+ <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17V6l12-3v11M9 10l12-3"/><ellipse fill="currentColor" cx="6" cy="18" rx="3.3" ry="2.6"/><ellipse fill="currentColor" cx="18" cy="15" rx="3.3" ry="2.6"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4q0-3 3-1l13 8q1.5 1 0 2L8 21q-3 2-3-1Z"/></symbol>
+ <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M2 5h3m5 0h12M2 12h12m5 0h3M2 19h5m5 0h10"/><circle cx="7.5" cy="5" r="2.5"/><circle cx="16.5" cy="12" r="2.5"/><circle cx="9.5" cy="19" r="2.5"/></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></symbol>
+ <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 5V3h6v2M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/></symbol>
+ </defs>
+</svg>
+<section id="home" aria-labelledby="game-title">
+ <div class="welcome">
+  <div class="sign">
+   <i aria-hidden="true"></i><i aria-hidden="true"></i>
+   <div class="edition">Malaysian Food Adventure</div>
+   <h1 id="game-title"><span>Geng</span> <span>Kuih</span></h1>
+   <svg class="glint g1" aria-hidden="true"><use href="#i-spark"/></svg>
+   <svg class="glint g2" aria-hidden="true"><use href="#i-spark"/></svg>
+   <p>Susun Kuih, Jangan Kacau!</p>
+  </div>
+  <div class="choices">
+   <button data-act="launch" id="launch"><svg aria-hidden="true"><use href="#i-play"/></svg><span><b>Play</b><small hidden></small></span></button>
+   <button data-act="options"><svg aria-hidden="true"><use href="#i-sliders"/></svg>Options</button>
+   <button data-act="guide"><svg aria-hidden="true"><use href="#i-book"/></svg>How to play</button>
+   <p id="home-status" role="status"></p>
+  </div>
+ </div>
+ <button class="music-button" data-act="music" title="Turn music off" aria-label="Ambient music" aria-pressed="true"><svg aria-hidden="true"><use href="#i-music"/></svg></button>
+</section>
+<header>
+ <div class="mast">
+ <h1><svg class="brand-mark" aria-hidden="true"><use href="#i-tile"/></svg>Geng Kuih</h1>
+ <div id="location"></div>
+ <nav aria-label="Game menu">
+ <button data-act="worlds" aria-label="Worlds and levels" class="worlds"><svg aria-hidden="true"><use href="#i-map"/></svg><span>Worlds</span></button>
+ <button data-act="game-music" title="Turn music off" aria-label="Ambient music" aria-pressed="true"><svg aria-hidden="true"><use href="#i-music"/></svg></button>
+ <button data-act="sound" aria-label="Mute sound effects" class="sound"></button>
+ <button data-act="pause" aria-label="Pause game" title="Pause game"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+ </nav>
+ </div>
+</header>
+<main>
+ <div class="game">
+ <section class="player panel" aria-label="Level status">
+  <div class="chapter"><span id="world"></span><h2 id="level"></h2></div>
+  <div id="lives"></div>
+  <div class="mascot"><span></span><img id="mascot" alt="" draggable="false"><svg class="spark a"><use href="#i-spark"/></svg><svg class="spark b"><use href="#i-spark"/></svg><svg class="spark c"><use href="#i-spark"/></svg></div>
+  <div class="progress"><div id="seated"></div><div id="meter"></div></div>
+ </section>
+ <section class="platter" aria-label="Puzzle">
+  <div id="board" role="group" aria-label="Puzzle board"></div>
+ </section>
+ <section class="tools panel" aria-label="Play controls">
+  <h3>Your move</h3>
+  <div class="modes">
+   <button data-act="exclude"></button>
+   <div class="flag-group"><button data-act="flag"></button><div id="colours" aria-label="Flag colours"></div></div>
+   <button data-act="place"></button>
+  </div>
+  <div id="picker" hidden></div>
+  <h3>Help</h3>
+  <div class="aids">
+   <button data-act="undo"></button>
+   <button data-act="hint"></button>
+   <button data-act="superhero"></button>
+  </div>
+ </section>
+ </div>
+ <aside id="message" class="panel" aria-label="Guidance"></aside>
+</main>
+<dialog id="modal" aria-labelledby="modal-title"></dialog>
+<div id="live" aria-live="polite" class="sr"></div>
+<noscript>Please enable JavaScript to play Geng Kuih.</noscript>
+<script src="./game.js" type="module"></script>
+</body>
+</html>
