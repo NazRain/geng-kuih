@@ -8,6 +8,18 @@ Version 2.0.0 is the first stable release. Earlier builds were private previews.
 
 Record changes for the next version here.
 
+## [2.0.1] - 2026-12-18
+
+### Fixed
+
+- A tap that placed the last kuih could also activate a button on the victory card. The card now ignores rapid repeat taps for 350 ms and requires a fresh press on the selected button in browsers with Pointer Events.
+- Holding Enter no longer advances through a victory or world arrival. A fresh keyboard activation still works immediately.
+
+### Tests
+
+- Added simulated input checks for all 400 wins, including Worlds, each new destination and the finale. Added cases for touch, mouse, pen, keyboard, delayed clicks, cancelled presses, Super Kopi and browsers without Pointer Events.
+- The only change in the published game is `docs/game.js`. The save key, puzzle layouts and progression rules are unchanged.
+
 ## [2.0.0] - 2026-12-18
 
 ### First stable release
