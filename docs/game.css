@@ -25,7 +25,6 @@ h1{display:flex;gap:12px;align-items:center;font-size:clamp(1.8rem,2.4vw,2.45rem
 #location svg{width:1.1em}
 nav{display:flex;gap:11px}
 nav button,.close,.round{color:var(--teal);border:2px solid var(--teal);width:43px;height:43px;border-radius:50%;background:var(--pale);box-shadow:0 2px 0 var(--teal)}
-nav .worlds{width:auto;padding:0 18px;border-radius:26px}
 nav [data-act=pause]{background:var(--teal);color:var(--paper);box-shadow:0 2px 0 #082f2a}
 main{min-height:calc(100svh - var(--header));display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px 2.4vw 33px;gap:clamp(22px,3.2vh,37px)}
 .game{width:min(100%,calc(var(--size) + 2 * var(--side) + 2 * var(--gap)));display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);gap:var(--gap);align-items:center}
@@ -214,7 +213,6 @@ dialog h2{font-size:clamp(1.82rem,4vw,2.25rem);margin:7px auto 13px;max-width:96
  #location{display:none}
  nav{gap:8px}
  nav button{width:39px;height:39px}
- nav .worlds{padding:0 12px}
  main{gap:14px;padding:15px 10px max(20px,env(safe-area-inset-bottom));justify-content:center}
  .game{display:contents}
  .player,.platter,.tools,#message{width:min(100%,max(var(--board),min(97vw,432px)))}
@@ -262,9 +260,8 @@ dialog h2{font-size:clamp(1.82rem,4vw,2.25rem);margin:7px auto 13px;max-width:96
  :root{--header:58px;--board:clamp(280px,min(100vw - 20px,100svh - 427px),510px);--tool:45px}
  .mast{padding:0 14px}
  h1{font-size:clamp(1.27rem,5.9vw,1.72rem)}
- nav button,nav .worlds{width:36px;height:36px;padding:0}
+ nav button{width:36px;height:36px;padding:0}
  nav button svg{width:20px}
- nav .worlds span{display:none}
  .game>.player{padding:8px 14px}
  dialog{padding:27px 19px}
  .mapbox{padding:30px 12px 20px}

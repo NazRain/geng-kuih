@@ -1,9 +1,9 @@
 globalThis.GENG_KUIH = [
   {
-    "name": "Kopi",
+    "name": "Lulu",
     "city": "Kajang",
     "place": "Gerai Tepi Jalan",
-    "image": "kopi.webp"
+    "image": "lulu.webp"
   },
   {
     "name": "Kuih Lapis",

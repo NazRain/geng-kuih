@@ -120,3 +120,77 @@ dialog.manual{width:min(660px,calc(100vw - 24px));padding:25px clamp(14px,3vw,29
  .mast nav{gap:6px}
  .mast .sound{display:none}
 }
+
+/* The two large actions lead to the board and the world selection. */
+.choices{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(9px,1vw,14px)}
+.choices :is(#launch,.worlds,#home-status){grid-column:1/-1}
+.choices button:is([data-act=guide],[data-act=options]){
+ font-size:clamp(.95rem,calc(var(--w)*.04),1.32rem);gap:.34em;
+ min-height:clamp(45px,calc(var(--w)*.115),66px);border-radius:18px
+}
+@media(max-width:350px),(max-height:530px){
+ .choices button:is([data-act=guide],[data-act=options]) svg{display:none}
+}
+@media(min-aspect-ratio:1/1) and (min-height:571px){
+ .choices{width:83%}
+}
+@media(max-aspect-ratio:1/1){
+ .welcome{gap:30svh}
+ .choices button:is([data-act=guide],[data-act=options]){min-height:clamp(46px,6.2svh,64px);font-size:clamp(.94rem,4.25vw,1.32rem)}
+}
+.level-links{display:flex;align-items:center;justify-content:space-evenly;gap:4px;flex-wrap:wrap}
+.level-links img{width:33px;height:33px}
+.manual .replay-intro{margin-top:15px}
+.celebration .win-art{gap:2%}
+.celebration .win-art img{width:35%;min-width:0}
+.celebration .win-art svg{width:10%}
+.celebration .win-art img+img{margin-left:-4%;transform:rotate(6deg)}
+
+/* A painted travel scene for the opening and a collectible postcard for each friend. */
+dialog.storybook{width:min(546px,calc(100vw - 24px));padding:0;overscroll-behavior:contain}
+.storybook .journey-art,.postcard{display:block;width:100%;object-fit:cover;aspect-ratio:2;max-height:35svh;border-bottom:3px solid var(--ink)}
+.storybook .journey-art{background:#ffdc7c;object-position:45% 53%}
+.story-copy{padding:clamp(17px,3.2svh,29px) clamp(18px,6vw,42px) clamp(24px,3.4svh,34px)}
+.story-copy p{font-size:clamp(1rem,2.1svh,1.11rem);line-height:1.45;margin:12px auto;text-wrap:pretty}
+.story-copy .eyebrow{font-size:clamp(.72rem,2.9vw,.84rem);letter-spacing:.1em}
+.story-copy h2{font-size:clamp(1.72rem,6.7vw,2.24rem);margin:6px auto 16px;max-width:100%;text-wrap:balance}
+.story-copy .primary{min-width:68%;min-height:49px;margin-top:7px;font:700 1.15rem var(--font)}
+.opening .story-copy p:last-of-type{color:var(--teal);font-weight:700;text-wrap:balance}
+.postcard{
+ position:relative;background:linear-gradient(#2e1c1322,transparent 62%,#3b1e104d),url(./art/world-0.webp) 55% 50% / cover;
+ isolation:isolate;aspect-ratio:2.35;margin-bottom:20px;max-height:29svh
+}
+.postcard span{
+ position:absolute;top:15px;left:14px;display:flex;align-items:center;gap:6px;z-index:1;
+ background:var(--teal);border:2px solid var(--paper);border-radius:20px;padding:5px 12px;
+ color:var(--pale);font-size:clamp(.76rem,2.6vw,.9rem);font-weight:700;box-shadow:0 2px 2px #2d1b1590
+}
+.postcard span svg{color:var(--gold)}
+.postcard .friend{
+ position:absolute;bottom:-16%;height:96%;left:50%;transform:translateX(-50%) rotate(-4deg);
+ filter:drop-shadow(3px 0 var(--paper)) drop-shadow(-3px 0 var(--paper)) drop-shadow(0 3px var(--paper)) drop-shadow(0 -3px var(--paper)) drop-shadow(0 5px 5px #40200070)
+}
+.meet .kuih-fact{border-block:1px dashed #bf975f;padding:10px 0;margin:10px auto 14px;font-size:.98rem;color:#6c432a;text-wrap:balance}
+.kuih-fact b{display:block;color:var(--red);font:700 1.22rem var(--font);margin-bottom:3px}
+.meet .quote{font:700 clamp(1.34rem,4.5vw,1.62rem)/1.15 Caveat,cursive;color:var(--teal);text-wrap:balance}
+@media(max-width:480px),(max-height:720px){
+ .story-copy h2{margin:5px auto 10px}
+ .story-copy p{font-size:1rem;line-height:1.36;margin:9px auto}
+ .postcard{aspect-ratio:2;margin-bottom:16px}
+ .postcard .friend{height:89%}
+ .meet .kuih-fact{font-size:.92rem;padding:7px 0;margin:6px auto 11px}
+ .storybook .close{top:10px;right:10px}
+ .postcard span{left:10px;top:10px}
+}
+@media(max-height:560px) and (min-aspect-ratio:3/2){
+ dialog.storybook[open]{width:min(900px,96vw);display:grid;grid-template-columns:34% 1fr;align-items:stretch}
+ .story-copy{padding:18px 23px 22px}
+ .story-copy p{font-size:.92rem}
+ .story-copy h2{font-size:1.56rem}
+ .story-copy .primary{min-height:40px;font-size:1rem}
+ .storybook .journey-art,.postcard{height:100%;max-height:none;aspect-ratio:auto;border:0;border-right:var(--rim);object-position:42% 50%;margin:0}
+ .postcard .friend{width:83%;height:70%;bottom:10%}
+ .storybook .close{top:6px;right:6px;width:30px;height:30px}
+ .manual .replay-intro{margin:0}
+ .manual img{grid-row:1/6}
+}

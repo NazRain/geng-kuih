@@ -1,15 +1,17 @@
 import {layouts} from './layouts.js';
 
-export const LIMIT=layouts.length;
 import './characters.js';
+import {bahulu} from './story.js';
+
+export const LIMIT=layouts.length;
 // Only display data lives in the catalogue. Save IDs and puzzle order stay stable.
 export function catalogue(entries){
  if(!Array.isArray(entries)||entries.length!==4)throw Error('Expected four worlds in characters.js');
- const tips=['','A layer at a time','Jom tengok!','A market tip'];
+
  return entries.map(({name,city,place,image},i)=>{
   if(![name,city,place].every(v=>typeof v==='string'&&v.trim()&&!/[<>]/.test(v))||
      !/^[a-zA-Z0-9_-]+[.](webp|png|jpe?g)$/i.test(image))throw Error('Check characters.js, world '+(i+1));
-  return {name,city,place,art:image,tip:i?tips[i]:name+'’s tip'};
+  return {name,city,place,art:image,tip:'Kopi’s tip'};
  });
 }
 export const worlds=catalogue(globalThis.GENG_KUIH);
@@ -18,6 +20,9 @@ export const colours=['#91dcbb','#ffda70','#97d3f6','#ffa9b5','#c9b3ed','#ffb480
 export const flagNames=['Red','Blue','Green','Purple'];
 export const flagColours=['#df3c35','#2657ba','#13804c','#8c379f'];
 export const label=(i,n)=>String.fromCharCode(65+i%n)+(1+Math.floor(i/n));
+// The first practice board belongs to Kopi. It was also the first board in older saves.
+export const PRACTICE_GRID='0000002133223222';
+export const companion={name:'Kopi',art:'kopi.webp',tip:'Kopi’s tip'};
 const validIndex=(i,len)=>Number.isInteger(i)&&i>=0&&i<len;
 export function boardFor(level,seed=0){
  const s=layouts[level-1],n=Math.sqrt(s.length);
@@ -92,7 +97,7 @@ export function inspect(grid,placed=[],excluded=[]){
  return {state:count>1?'ambiguous':placed.length===n?'completed':'valid',count,solution};
 }
 export function freshProgress(seed=0){
- return {seed,cleared:0,current:1,spent:0,sound:true,pattern:false,colour:0,guide:true,music:true,started:false,saved:null};
+ return {seed,cleared:0,current:1,spent:0,sound:true,pattern:false,colour:0,music:true,started:false,saved:null,journey:"intro",practiceSave:null,collection:[]};
 }
 export function readProgress(text,seed){
  const p=freshProgress(seed);
@@ -103,27 +108,46 @@ export function readProgress(text,seed){
   if(Number.isInteger(d.seed))p.seed=d.seed>>>0;
   if(validIndex(d.spent,Math.floor(p.cleared/10)+1))p.spent=d.spent;
   p.current=validIndex(d.current-1,Math.min(LIMIT,p.cleared+1))&&Number.isInteger(d.current)?d.current:Math.min(LIMIT,p.cleared+1);
-  for(const k of ['sound','pattern','guide'])if(typeof d[k]==='boolean')p[k]=d[k];
+  for(const k of ['sound','pattern'])if(typeof d[k]==='boolean')p[k]=d[k];
   if(validIndex(d.colour,4))p.colour=d.colour;
   p.music=typeof d.music==='boolean'?d.music:p.sound;
-  p.started=p.cleared>0||d.started===true||!p.guide||!!d.usage?.[p.current];
-  if(p.started&&d.saved?.level===p.current)p.saved=d.saved;
+  p.started=p.cleared>0||d.started===true||d.guide===false||!!d.usage?.[p.current];
+  if(p.started&&d.saved?.level===p.current){
+   p.saved={...d.saved};
+   if(!d.journey)p.saved.guide=0;
+   if(p.current===1&&!d.journey)p.saved.original=true;
+  }
+  p.journey=p.started?'playing':['tutorial','meet'].includes(d.journey)?d.journey:'intro';
+  if(p.journey==='tutorial'&&d.practiceSave?.level===0)p.practiceSave=d.practiceSave;
+  if(p.started||p.journey==='meet')p.collection=[bahulu.id];
  }catch{}
  return p;
 }
-export function attempt(p,level){
- if(!Number.isInteger(level)||level<1||level>Math.min(p.cleared+1,LIMIT))throw Error('Level locked');
- const grid=boardFor(level,p.seed),check=inspect(grid);
+function makeBoard(p,level,grid){
+ const check=inspect(grid),practice=level===0;
  if(check.state!=='valid')throw Error('Invalid level');
- p.current=level;p.started=true;p.saved=null;
- const budget={hints:3,undo:true};
- return {p,level,budget,grid,n:Math.sqrt(grid.length),solution:check.solution,world:Math.floor((level-1)/100),
-  seats:new Set(),marks:new Set(),flags:new Map(),lives:3,error:null,mode:'exclude',hint:null,
-  heroUsed:false,won:false,firstClear:false,reward:false,guide:level===1&&p.guide?1:0};
+ return {p,level,practice,budget:{hints:3,undo:true},grid,n:Math.sqrt(grid.length),solution:check.solution,
+  world:practice?0:Math.floor((level-1)/100),seats:new Set(),marks:new Set(),flags:new Map(),
+  lives:3,error:null,mode:'exclude',hint:null,heroUsed:false,won:false,firstClear:false,reward:false,guide:practice?1:0};
+}
+export function practice(p,continuing=false){
+ if(!p.started&&p.journey!=='meet')p.journey='tutorial';
+ const s=makeBoard(p,0,Array.from(PRACTICE_GRID,Number));
+ if(continuing&&p.practiceSave?.guide>0)return hydrate(s,p.practiceSave);
+ return s;
+}
+export function attempt(p,level,original=false){
+ if(!Number.isInteger(level)||level<1||level>Math.min(p.cleared+1,LIMIT))throw Error('Level locked');
+ const old=level===1&&original;
+ const s=makeBoard(p,level,old?Array.from(PRACTICE_GRID,Number):boardFor(level,p.seed));
+ if(old)s.original=true;
+ p.current=level;p.started=true;p.saved=null;p.practiceSave=null;
+ p.journey='playing';p.collection=[bahulu.id];
+ return s;
 }
 export function charges(s){return Math.floor(s.p.cleared/10)-s.p.spent}
 export function canUndo(s){return !s.won&&s.error!==null&&s.budget.undo}
-export function canHero(s){return !s.won&&s.lives>0&&s.p.cleared>=49&&!s.heroUsed&&charges(s)>0}
+export function canHero(s){return !s.practice&&!s.won&&s.lives>0&&s.p.cleared>=49&&!s.heroUsed&&charges(s)>0}
 function help(s){
  const {grid,n,seats,solution}=s;
  const open=grid.map((_,i)=>i).filter(i=>![...seats].some(j=>blocks(i,j,grid,n)));
@@ -164,7 +188,7 @@ function seat(s,i){
  s.seats.add(i);s.flags.delete(i);s.marks.delete(i);s.hint=null;s.mode='exclude';
  if(s.seats.size===s.n&&inspect(s.grid,[...s.seats]).state==='completed'){
   s.won=true;s.guide=0;
-  if(s.level===1)s.p.guide=false;
+  if(s.practice)return;
   if(s.p.cleared+1===s.level){
    s.firstClear=true;s.p.cleared=s.level;s.reward=s.level%10===0;s.p.current=Math.min(s.level+1,LIMIT);
   }
@@ -201,21 +225,27 @@ export function move(s,i){
 // Snapshot only an unfinished attempt. Recompute the grid, solution and all hint copy on load.
 export function checkpoint(s){
  const {level,lives,seats,marks,flags,error,mode,hint,heroUsed,budget,guide}=s;
- s.p.saved=s.won||!lives?null:{level,lives,seats:[...seats],marks:[...marks],flags:[...flags],
+ if(s.practice&&s.p.journey!=='tutorial')return;
+ const target=s.practice?'practiceSave':'saved';
+ s.p[target]=s.won||!lives?null:{level,lives,...(s.original?{original:true}:{}),seats:[...seats],marks:[...marks],flags:[...flags],
   error:error&&{...error},mode,hint:!!hint,heroUsed,budget:{...budget},guide};
 }
 export function resume(p){
- const d=p.saved,s=attempt(p,p.current);
+ const d=p.saved;
+ return hydrate(attempt(p,p.current,d?.original===true),d);
+}
+function hydrate(s,d){
+ const p=s.p;
  if(!d||d.level!==s.level)return s;
  const ok=i=>validIndex(i,s.grid.length);
  if(!validIndex(d.lives-1,3)||!Number.isInteger(d.lives)||!validIndex(d.guide,7)||
-   (d.guide&&(s.level!==1||!p.guide))||!['exclude','place','flag'].includes(d.mode)||
+   (s.practice!==(d.guide>0))||!['exclude','place','flag'].includes(d.mode)||
    !validIndex(d.budget?.hints,4)||typeof d.budget.undo!=='boolean'||typeof d.heroUsed!=='boolean'||
    typeof d.hint!=='boolean'||(d.hint&&d.budget.hints===3))return s;
  if(![d.seats,d.marks,d.flags].every(a=>Array.isArray(a)&&a.length<=s.grid.length)||
    d.seats.length>=s.n||!d.seats.every(i=>s.solution.includes(i))||!d.marks.every(ok)||
    !d.flags.every(a=>Array.isArray(a)&&a.length===2&&ok(a[0])&&validIndex(a[1],4)))return s;
- if(d.heroUsed&&(p.cleared<49||!p.spent||!d.seats.length))return s;
+ if(d.heroUsed&&(s.practice||p.cleared<49||!p.spent||!d.seats.length))return s;
  const used=[...d.seats,...d.marks,...d.flags.map(a=>a[0])];
  if(new Set(used).size!==used.length)return s;
  const e=d.error;

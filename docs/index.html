@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fff7df">
 <title>Geng Kuih — Malaysian Food Adventure</title>
-<meta name="description" content="Susun Kuih, Jangan Kacau! Help the neighbourhood find a seat at breakfast in four Malaysian neighbourhoods.">
+<meta name="description" content="Susun Kuih, Jangan Kacau! Help Kopi find seats for his kuih friends in four Malaysian neighbourhoods.">
 <link rel="icon" href="./art/kopi.png">
 <link rel="preload" as="font" href="./fonts/display.woff" type="font/woff" crossorigin>
 <link rel="preload" as="image" href="./art/breakfast.webp">
@@ -53,6 +53,7 @@
   </div>
   <div class="choices">
    <button data-act="launch" id="launch"><svg aria-hidden="true"><use href="#i-play"/></svg><span><b>Play</b><small hidden></small></span></button>
+   <button data-act="worlds" aria-label="Worlds and levels" class="worlds"><svg aria-hidden="true"><use href="#i-map"/></svg><span>Worlds</span></button>
    <button data-act="options"><svg aria-hidden="true"><use href="#i-sliders"/></svg>Options</button>
    <button data-act="guide"><svg aria-hidden="true"><use href="#i-book"/></svg>How to play</button>
    <p id="home-status" role="status"></p>
@@ -66,7 +67,6 @@
  <h1><svg class="brand-mark" aria-hidden="true"><use href="#i-tile"/></svg>Geng Kuih</h1>
  <div id="location"></div>
  <nav aria-label="Game menu">
- <button data-act="worlds" aria-label="Worlds and levels" class="worlds"><svg aria-hidden="true"><use href="#i-map"/></svg><span>Worlds</span></button>
  <button data-act="game-music" title="Turn music off" aria-label="Ambient music" aria-pressed="true"><svg aria-hidden="true"><use href="#i-music"/></svg></button>
  <button data-act="sound" aria-label="Mute sound effects" class="sound"></button>
  <button data-act="pause" aria-label="Pause game" title="Pause game"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
