@@ -1,4 +1,4 @@
-# Geng Kuih v2.0.0-beta.3
+# Geng Kuih v2.0.0-beta.4
 
 A Malaysian breakfast puzzle game for desktop and touch. Play opens Kopi’s journey across Malaysia. Players can start or skip the tutorial on the opening screen. The practice table enables just the next tool or tile. Pause and Skip tutorial remain available. Completing or skipping the first tutorial opens Lulu’s Kuih Bahulu story card before the first empty 4×4 board in Kajang. Continue restores the last unfinished board on this browser. There are four worlds of 100 levels each. The game uses local assets and has no tracking or remote game account.
 
@@ -6,7 +6,7 @@ A Malaysian breakfast puzzle game for desktop and touch. Play opens Kopi’s jou
 
 Open Options to control the instrumental, sound effects and tile patterns independently. The music starts with a player action and pauses in a hidden tab. Pause → How to play brings the six board screenshots, rules and keyboard shortcuts together.
 
-Replay tutorial on the main menu starts a fresh practice table without either story. Finish, skip or use Pause → Exit tutorial to return to the menu. A replay leaves your saved level and any unfinished first tutorial intact.
+Replay tutorial appears on the main menu once you finish or skip Kopi’s first tutorial. If you leave partway through, choose Continue to resume. Replays open a fresh practice table without either story. Finish, skip or use Pause → Exit tutorial to return to the menu without changing your saved level. Clearing save data hides Replay tutorial again.
 
 Win Kajang Level 25 to unlock Worlds on the main menu. Worlds → Kajang → Lulu’s story reopens entry 001. Finish each world’s 100 levels to unlock the next destination.
 

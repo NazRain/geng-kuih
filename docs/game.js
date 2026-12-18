@@ -2,7 +2,7 @@ import {intro,bahulu} from './story.js';
 import {WORLDS_UNLOCK,worldsUnlocked,standalonePractice,HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
 
 // Public release label. This is independent of the local save format.
-const GAME_VERSION='2.0.0-beta.3';
+const GAME_VERSION='2.0.0-beta.4';
 
 const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)];
 const icon=(name,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -262,6 +262,8 @@ function opening(){
   '<div class="tutorial-choice">'+button('begin-tutorial',icon('play')+(progress.practiceSave?' Continue tutorial':' Start tutorial'))+
   button('skip','Skip tutorial','link')+'</div></div>',true,'storybook opening');
 }
+// Both finishing and skipping the first lesson lead to Lulu's introduction.
+const canReplayTutorial=()=>progress.journey==='meet'||progress.started;
 function launch(){
  if(progress.started)return start(progress.current,true);
  if(progress.journey==='tutorial')return start(0,true);
@@ -376,7 +378,7 @@ function act(a){
  case 'exclude':case 'flag':case 'place':selectMode(a);break;
  case 'close-picker':flagOpen=false;drawTools();break;
  case 'launch':launch();break;
- case 'replay-tutorial':openBoard(standalonePractice(progress));break;
+ case 'replay-tutorial':if(!s&&canReplayTutorial())openBoard(standalonePractice(progress));break;
  case 'begin-tutorial':start(0,true);break;
  case 'start-lulu':start(1,progress.saved?.level===1);break;
  case 'read-story':meetLulu('book');break;
@@ -487,6 +489,7 @@ function home(announcement='',focus=true){
  document.body.classList.add('at-home');document.body.classList.remove('practice');
  const id=progress.current-1,place=worlds[Math.floor(id/100)].city;
  $('#game-version').textContent='v'+GAME_VERSION;
+ control('replay-tutorial').hidden=!canReplayTutorial();
  const worldsButton=control('worlds');
  worldsButton.disabled=!worldsUnlocked(progress);
  worldsButton.innerHTML=worldsButton.disabled?
