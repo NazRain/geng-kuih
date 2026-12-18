@@ -3,7 +3,7 @@ import {intro,bahulu} from './story.js';
 import {WORLDS_UNLOCK,worldsUnlocked,standalonePractice,heroPractice,HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,strokeMark,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
 
 // Public release label. This is independent of the local save format.
-const GAME_VERSION='2.0.0';
+const GAME_VERSION='2.0.1';
 
 const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)];
 const icon=(name,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -295,13 +295,35 @@ function rescue(){
 }
 
 // The native modal keeps focus inside a menu until the player returns to the board.
+// A winning pointerup can open a dialog under the finger before the browser
+// sends its click. Only accept a new press on the same result button, after
+// the board's double-tap interval. No delay for keyboard or assistive clicks.
+const RESULT_SETTLE_MS=350;
+const onResult=()=>currentDialog==='victory'||currentDialog==='unlock';
+let resultReadyAt=0,resultPress=null;
+document.addEventListener('pointerdown',e=>{
+ resultPress=null;
+ if(onResult()&&e.button===0&&e.isPrimary!==false&&performance.now()>=resultReadyAt){
+  resultPress=e.target.closest('button');
+ }
+},true);
+document.addEventListener('pointercancel',()=>{resultPress=null},true);
+function allowResultClick(e,b){
+ const pressed=resultPress;
+ resultPress=null;
+ if(!e.detail&&!e.pointerType)return true;
+ if(!window.PointerEvent)return performance.now()>=resultReadyAt;
+ return pressed===b;
+}
 function close(){
- currentDialog='';if(modal.open)modal.close();modal.replaceChildren();
+ resultPress=null;currentDialog='';if(modal.open)modal.close();modal.replaceChildren();
 }
 function show(name,content,dismiss=true,extra=''){
  currentDialog=name;modal.className=extra;
+ resultPress=null;
  modal.innerHTML=(dismiss?button('close',icon('x')+'<span class="sr">Close</span>','close'):'')+content;
  if(!modal.open)modal.showModal();modal.scrollTop=0;
+ if(onResult())resultReadyAt=performance.now()+RESULT_SETTLE_MS;
  const focus=modal.querySelector('[data-main]')||modal.querySelector('.primary')||modal.querySelector('h2');
  if(focus){if(focus.tagName==='H2')focus.tabIndex=-1;focus.focus({preventScroll:true})}
 }
@@ -443,6 +465,7 @@ function confirmStart(level){
  show('confirm',heading('Change level?')+'<p>Your current board will clear. Completed levels and rewards stay saved.</p>'+stack('<button class="primary" data-go="'+level+'">Continue</button>'+button('levels-back','Cancel','link')));
 }
 function returnFromDialog(){
+ if(currentDialog==='victory')return;
  if(currentDialog==='learned')return meetLulu();
  if(currentDialog==='meet-hero'||currentDialog==='hero-learned')return;
  if(currentDialog==='future')return showWorlds();
@@ -549,6 +572,7 @@ const resetGestures=bindGestures(board,{
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b||b.disabled)return;
+ if(onResult()&&!allowResultClick(e,b))return;
  resetGestures();
  const d=b.dataset;
  if(!interacted){
@@ -574,6 +598,7 @@ function focusBoard(i,focus=true){
 }
 document.addEventListener('keydown',e=>{
  resetGestures();
+ if(onResult()&&e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return}
  if(e.ctrlKey||e.altKey||e.metaKey)return;
  if(currentDialog==='guide'&&!showingRules&&['ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault();act(e.key==='ArrowLeft'?'prev-page':'next-page');return;
