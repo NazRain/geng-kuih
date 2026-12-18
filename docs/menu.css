@@ -40,12 +40,29 @@ body.at-home :is(header,main,.scenery),body:not(.at-home) #home{display:none}
 #launch small{display:block;font:700 clamp(.84rem,calc(var(--w)*.033),1.1rem)/1 DM,sans-serif;margin-top:4px;letter-spacing:0}
 #home-status:empty{display:none}
 #home-status:not(:empty){background:#173c33f7;color:var(--paper);border-radius:14px;padding:8px 14px}
-#game-version{
+.about-game{
  position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
- padding:4px 10px;border-radius:8px;color:var(--paper);background:#14372ff2;
- font:700 .82rem/1.35 DM,system-ui,sans-serif;letter-spacing:.025em;white-space:nowrap
+ min-height:44px;padding:6px 13px;border:2px solid var(--paper);border-radius:20px;
+ gap:7px;color:var(--paper);background:#14372ff5;box-shadow:0 3px 0 var(--ink);
+ font:700 1rem/1.35 DM,system-ui,sans-serif;white-space:nowrap
 }
+#game-version{font-size:.8125rem;border-left:1px solid #fff7e166;padding-left:8px;color:#ffda73}
 #game-version:empty{display:none}
+.about-game:hover{background:var(--teal)}
+dialog.about{width:min(504px,calc(100vw - 28px));padding:24px clamp(18px,5vw,34px)}
+.about .pair{display:flex;align-items:end;justify-content:center;margin-bottom:5px}
+.about .pair img{width:82px;height:78px;object-fit:contain}
+.about .pair img+img{width:68px;height:64px;margin-left:-6px}
+.about h2{margin:5px auto 8px}
+.about .copy{border-top:2px dotted #d3aa6c;margin:15px 0 0;padding-top:13px;text-align:left}
+.about h3{font-size:1.24rem;margin-bottom:6px}
+.about p{font-size:1rem;line-height:1.4}
+.about p+p{margin-top:7px}
+.about .byline{color:var(--teal)}
+@media(max-height:480px){
+ .about .pair{display:none}
+ .about-game{min-height:44px;padding:4px 10px}
+}
 @media (hover:hover){
  .choices button:not(:disabled):hover{transform:translateY(-3px);filter:brightness(1.06)}
 }
@@ -57,10 +74,10 @@ body.at-home :is(header,main,.scenery),body:not(.at-home) #home{display:none}
  .choices{width:87%}
 }
 @media (max-aspect-ratio:1/1){
- #home{--w:min(79vw,46svh,468px);display:block;min-height:100svh;padding:max(16px,3svh) 0 calc(50px + env(safe-area-inset-bottom));
+ #home{--w:min(79vw,46svh,468px);display:block;min-height:100svh;padding:max(16px,3svh) 0 calc(74px + env(safe-area-inset-bottom));
  background:linear-gradient(0deg,#30170652,transparent 38%),url(./art/breakfast.webp) 92% 50% / cover no-repeat #88502a}
- #game-version{right:max(12px,env(safe-area-inset-right));bottom:calc(9px + env(safe-area-inset-bottom))}
- .welcome{position:relative;margin:auto;width:var(--w);min-height:calc(100svh - max(16px,3svh) - 50px - env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:36svh}
+ .about-game{right:max(12px,env(safe-area-inset-right));bottom:calc(9px + env(safe-area-inset-bottom))}
+ .welcome{position:relative;margin:auto;width:var(--w);min-height:calc(100svh - max(16px,3svh) - 74px - env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:clamp(94px,30svh,375px)}
  .sign{width:100%;padding:7% 5% 6%;transform:rotate(-2.5deg);border-radius:27px;border-width:3px;box-shadow:0 4px 0 #352114,0 9px 16px #35140055,inset 0 0 0 4px var(--paper),inset 0 0 0 6px #094e44,inset 0 0 0 7px #efd694}
  .edition,.glint{display:none}
  #game-title{margin:0 auto 4%;font-size:calc(var(--w)*.168)}
@@ -218,4 +235,8 @@ dialog.storybook{width:min(546px,calc(100vw - 24px));padding:0;overscroll-behavi
  .opening .journey-art{max-height:none}
  .tutorial-choice{flex-direction:row;justify-content:center;gap:14px}
  .tutorial-choice button.primary{min-width:0;margin:0}
+}
+
+@media(min-aspect-ratio:1/1) and (max-width:440px){
+ #home{padding-bottom:72px}
 }

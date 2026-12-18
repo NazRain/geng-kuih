@@ -3,7 +3,7 @@ import {intro,bahulu} from './story.js';
 import {WORLDS_UNLOCK,worldsUnlocked,standalonePractice,HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,strokeMark,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
 
 // Public release label. This is independent of the local save format.
-const GAME_VERSION='2.0.0-rc.1';
+const GAME_VERSION='2.0.0-rc.2';
 
 const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)];
 const icon=(name,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -399,6 +399,7 @@ function act(a){
  case 'read-story':meetLulu('book');break;
  case 'levels-back':showLevels(worldPage.index,worldPage.page);break;
  case 'home':save();home();break;
+ case 'about':if(!s)about();break;
  case 'options':options();break;
  case 'back-options':if(s)pause();else close();break;
  case 'erase':warnErase();break;
@@ -544,6 +545,18 @@ function home(announcement='',focus=true){
  $('#home-status').textContent=announcement||(!storageOK?'Saving is unavailable. Progress lasts for this tab.':'');
  if(focus)control('launch').focus({preventScroll:true});
  syncMusic();
+}
+function about(){
+ show('about','<div class="pair">'+art('kopi')+art('lulu')+'</div>'+
+  heading('About Geng Kuih','Malaysian Food Adventure · v'+GAME_VERSION)+
+  '<p>Join Kopi on a breakfast trip through Malaysia. Find a seat for every kuih across four neighbourhoods and 400 puzzles.</p>'+
+  '<div class="copy"><h3>Credits</h3>'+
+  '<p><b class="byline">Created with ChatGPT by OpenAI.</b> ChatGPT generated the code, illustrations, story text, music and sound effects. The creator shaped the concept, directed the work and playtested the game.</p>'+
+  '<p>Typefaces by the Fraunces, DM Sans and Caveat project authors, under the SIL Open Font License.</p></div>'+
+  '<div class="copy"><h3>Disclaimer</h3>'+
+  '<p>This independent game is not affiliated with or endorsed by OpenAI. The characters and stories are fictional, inspired by Malaysian food and places.</p>'+
+  '<p>Progress is saved in this browser when available. Clearing site data can erase it.</p></div>'+
+  stack(button('close','Back to menu')),true,'about');
 }
 function options(focus){
  const setting=(act,name,pic,on)=>'<button class="setting" role="switch" aria-checked="'+on+'" data-act="'+act+'">'+icon(pic)+name+'<b aria-hidden="true">'+(on?'On':'Off')+'</b></button>';

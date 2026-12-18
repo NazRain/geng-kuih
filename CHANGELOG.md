@@ -1,0 +1,119 @@
+# Geng Kuih changelog
+
+*Malaysian Food Adventure · Susun Kuih, Jangan Kacau!*
+
+All builds below are private previews. Dates use Malaysia time (UTC+8). The short IDs identify the original Site source history. A new GitHub repository will have its own commit IDs. The first two builds had no in-game version label.
+
+## [Unreleased]
+
+The public launch is pending playtesting. Record future changes here before tagging the next build.
+
+## [2.0.0-rc.2] - 2026-12-17
+
+Private build 9 · 10:58 MYT · `e7ac51d`
+
+### Added
+
+- Open **About** beside the version on the main menu for the game description, creation credits, font attribution, disclaimer and browser save notice.
+- Added a test that opens and closes About before the first game and during a saved campaign, checking that the board and progress stay intact.
+- Included this changelog in the source package.
+
+### Changed
+
+- Made room for the About control on small screens. Puzzle layouts, input rules, saved progress and rewards are unchanged.
+
+## [2.0.0-rc.1] - 2026-12-17
+
+Private build 8 · 10:08 MYT · `7d43361`
+
+### Added
+
+- Double-click or double-tap the same tile within 350 ms to place a character over an empty tile, flag or exclusion. The Place tool remains available for single-tap play.
+- Press and drag to mark a continuous line of exclusions. Start on an × to erase. Strokes skip flags and seated characters and never spend a heart.
+- Added a guided drag across three tiles and a congratulations card after the first completed tutorial. **Meet Lulu** leads to her story. Skipping goes directly to the story.
+
+### Changed
+
+- Updated the guide for mouse, touch and stylus input. A mistaken placement can be undone to recover the prior note.
+- Preserved interrupted practice progress across the revised lesson sequence. Replays still return directly to the main menu.
+
+## [2.0.0-beta.4] - 2026-12-17
+
+Private build 7 · 09:20 MYT · `baae806`
+
+### Changed
+
+- Hid **Replay tutorial** until the first lesson is completed or skipped. Options fills the available menu space while replay is hidden.
+- **Continue** resumes unfinished practice. Clearing the game save hides replay again.
+
+## [2.0.0-beta.3] - 2026-12-17
+
+Private build 6 · 07:01 MYT · `f22c4cb`
+
+### Changed
+
+- Locked Worlds until the player **wins Kajang Level 25**. Added the unlock requirement to the menu and feedback on the first qualifying win.
+- Replaced the menu guide with **Replay tutorial**. It opens practice directly, bypassing the introduction. Finishing, skipping or exiting from Pause returns to the menu without changing the campaign.
+- Kept the full reference guide in Pause. Completing 100 levels still unlocks the next destination.
+
+## [2.0.0-beta.2] - 2026-12-17
+
+Private build 5 · 00:17 MYT · `f508e19`
+
+### Changed
+
+- Put music and effects switches in Options. Combined screenshots, rules and keyboard shortcuts in **Pause → How to play**.
+- Offered Start tutorial and Skip tutorial from the opening story. Disabled unrelated tools and tiles during guided steps, keeping Pause and Skip available.
+
+### Fixed
+
+- Stopped early Superhero rewards. Entering Kajang Level 50 grants the first charge and introduces the tool. Entering Level 60 and each subsequent new tenth campaign level grants another charge.
+- Corrected old balances, capped past spending at valid earnings and prevented repeat rewards on replay. Charges stack, with one use per attempt. Restarts do not refund spent charges.
+
+## [2.0.0-beta.1] - 2026-12-16
+
+Private build 4 · 23:18 MYT · `5d75124`
+
+### Added
+
+- Introduced Kopi’s morning journey, a separate practice board and **Meet Lulu** before the first campaign puzzle.
+- Gave Kajang its own playable kuih, Lulu the Kuih Bahulu. Kopi became the travelling guide and practice character.
+- Added the first Kuih Collection story, entry 001, and a way to revisit it from Kajang. Separated character details and story text from the puzzle engine.
+
+### Changed
+
+- Moved world selection to the main menu. Kajang Level 1 now starts on a fresh 4×4 board after the story.
+- Preserved older in-progress first boards for the current attempt. New attempts use the updated puzzle. Practice progress is separate from campaign progress.
+
+## [1.2.0-beta.1] - 2026-12-16
+
+Private build 3 · 21:34 MYT · `6a56870`
+
+### Added
+
+- Displayed the first explicit game version on the home screen and tested the version format. Kopi was still the playable Kajang character in this build.
+
+## Main menu and music preview - 2026-12-16
+
+Private build 2 · 18:51 MYT · `40c2c85` · Unversioned
+
+### Added
+
+- Illustrated home screen with Play or Continue, Options and a six-screen walkthrough.
+- Added ambient music, independent sound controls, saved preferences and automatic music pause when the tab is hidden.
+- Added a confirmation before clearing all Geng Kuih progress and settings in the current browser.
+
+### Fixed
+
+- Reset three hearts, three hints and one Undo for each new attempt, including retries and manual restarts. Preserved those counters when continuing an unfinished board.
+
+## First playable Geng Kuih preview - 2026-12-16
+
+Private build 1 · 17:10 MYT · `4daae15` · Unversioned
+
+### Added
+
+- Built four 100-level worlds in Kajang, Ipoh, Melaka and Penang with illustrated locations, local saves and desktop and touch controls.
+- Started with a guided 4×4 puzzle. Boards grow to 10×10. Every puzzle has one solution, with one character per coloured region, row and column. Characters cannot touch, including diagonally.
+- Added empty starting boards, exclusions, coloured flags, placement, three hearts, mistake recovery, hints, Superhero assistance and the victory line “Kopi’s on me, boss!”
+- Added puzzle generation and checks for invalid, unsolved and completed positions, including solution uniqueness.

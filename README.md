@@ -1,6 +1,10 @@
-# Geng Kuih v2.0.0-rc.1
+# Geng Kuih v2.0.0-rc.2
 
 A Malaysian breakfast puzzle game for desktop and touch. Play opens Kopi’s journey across Malaysia. Players can start or skip the tutorial on the opening screen. Kopi guides each move. You can use gestures or the highlighted tools. Pause and Skip tutorial remain available. Completing the first tutorial opens a congratulations card. Choose Meet Lulu to see her Kuih Bahulu story before the first empty 4×4 board in Kajang. Skipping goes straight to her story. Continue restores the last unfinished board on this browser. There are four worlds of 100 levels each. The game uses local assets and has no tracking or remote game account.
+
+## About and credits
+
+Select About beside the version on the main menu. This opens the game description, AI and creator credits, font licences, disclaimer and local save notice. Closing About leaves the current board and tutorial unchanged. See CHANGELOG.md for the private build history.
 
 ## Menu and play
 
