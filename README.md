@@ -1,6 +1,6 @@
-# Geng Kuih v2.0.0-beta.4
+# Geng Kuih v2.0.0-rc.1
 
-A Malaysian breakfast puzzle game for desktop and touch. Play opens Kopi’s journey across Malaysia. Players can start or skip the tutorial on the opening screen. The practice table enables just the next tool or tile. Pause and Skip tutorial remain available. Completing or skipping the first tutorial opens Lulu’s Kuih Bahulu story card before the first empty 4×4 board in Kajang. Continue restores the last unfinished board on this browser. There are four worlds of 100 levels each. The game uses local assets and has no tracking or remote game account.
+A Malaysian breakfast puzzle game for desktop and touch. Play opens Kopi’s journey across Malaysia. Players can start or skip the tutorial on the opening screen. Kopi guides each move. You can use gestures or the highlighted tools. Pause and Skip tutorial remain available. Completing the first tutorial opens a congratulations card. Choose Meet Lulu to see her Kuih Bahulu story before the first empty 4×4 board in Kajang. Skipping goes straight to her story. Continue restores the last unfinished board on this browser. There are four worlds of 100 levels each. The game uses local assets and has no tracking or remote game account.
 
 ## Menu and play
 
@@ -10,7 +10,9 @@ Replay tutorial appears on the main menu once you finish or skip Kopi’s first 
 
 Win Kajang Level 25 to unlock Worlds on the main menu. Worlds → Kajang → Lulu’s story reopens entry 001. Finish each world’s 100 levels to unlock the next destination.
 
-Tap an empty tile to make or clear an exclusion. Flags are coloured notes. Select Place and a tile for a single placement. Use the arrow keys to move focus, Space to act, X to exclude, F to flag, P to place and Esc to pause.
+In Exclude mode, tap a tile once to mark or clear an ×. Double-click or double-tap the same tile to place a character, even over a flag or an ×. A wrong placement costs one heart. Undo restores the previous note. You can also choose Place and tap once.
+
+Hold and drag across empty tiles to mark a line. Start on an × to erase. Strokes skip flags and seated characters. Select Flag to leave a coloured note. Use the arrow keys to move focus, Space to act, X to exclude, F to flag, P to place and Esc to pause.
 
 Each fresh level, replay, retry and manual restart begins with no pre-filled seats or notes, three hearts, three hints and one Undo. Undo becomes available after a mistake. A player can use an unspent Undo to recover the final heart before choosing Try again. The Superhero button appears when you enter World 1 Level 50, with one charge. You gain another at Level 60, then each tenth new level across all worlds. Replaying these levels never awards a second charge. A charge fills a correct seat, once per attempt. Restarting does not refund a charge. Clear a full world to unlock the next.
 
@@ -22,7 +24,8 @@ The game stores progress and preferences in the localStorage key `geng-kuih:prog
 
 - `docs/index.html`, `docs/menu.css` and `docs/game.css` define the menus and table.
 - `docs/story.js` holds the opening and the first collection entry. `docs/characters.js` sets each world’s playable character and artwork. Kopi stays the guide.
-- `docs/game.js` handles input, tutorial, accessibility, sound, feedback and progress.
+- `docs/game.js` handles the tutorial, accessibility, sound, feedback and progress.
+- `docs/gestures.js` recognises double taps, double clicks and drag paths for touch, mouse and stylus. The double-tap interval is 350 ms.
 - `docs/engine.js` validates a board, counts solutions up to two, tracks attempts and computes hints.
 - `docs/layouts.js` contains connected regions. The solution is calculated at runtime.
 - `tools/layouts.cpp` creates the pool by growing regions around non-touching permutations. Row search discards non-unique boards. A matching search by region checks the finished levels independently. Difficulty increases in bands. The generator can be rebuilt with the C++17 command in its header.

@@ -49,7 +49,7 @@ main{min-height:calc(100svh - var(--header));display:flex;flex-direction:column;
 #meter i{flex:1;height:9px;border-radius:6px;background:#e0d3b9;box-shadow:inset 0 1px 1px #46241021}
 #meter .full{background:#118275}
 .platter{position:relative;width:100%;aspect-ratio:1;padding:clamp(12px,1.14vw,19px);border-radius:26px;background:#fff6d8}
-#board{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);isolation:isolate;overflow:hidden;border:3px solid var(--ink);border-radius:13px;width:100%;height:100%;background:var(--ink);user-select:none;touch-action:manipulation}
+#board{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);isolation:isolate;overflow:hidden;border:3px solid var(--ink);border-radius:13px;width:100%;height:100%;background:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pinch-zoom}
 .cell{background:var(--tile);position:relative;min-width:0;min-height:0;display:flex;isolation:isolate}
 .cell:before{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#fff3,transparent 48%,#884e3410);box-shadow:inset 0 2.5px #fffc, inset 0 -3px #4d28150f;opacity:.52;pointer-events:none}
 .cell:after{content:"";position:absolute;inset:0;border:1px solid #41281935;border-width:var(--t) var(--r) var(--b) var(--l);pointer-events:none;z-index:2}
@@ -371,6 +371,16 @@ dialog h2{font-size:clamp(1.82rem,4vw,2.25rem);margin:7px auto 13px;max-width:96
 .practice .cell:disabled:not(.filled){filter:saturate(.6) brightness(.93)}
 .practice #board:has(.focused) .cell:disabled:not(.filled){filter:saturate(.45) brightness(.85)}
 .practice .cell.focused{z-index:3}
+.practice #board .cell.trail:disabled{filter:none}
+.practice .cell.trail:before{inset:9%;opacity:1;border:3px dashed var(--teal);border-radius:15%;background:#fffae840}
+.practice .cell.trail:after{content:'';inset:37% 40% auto auto;width:17%;aspect-ratio:1;transform:rotate(45deg);border:solid var(--teal);border-width:0 4px 4px 0}
+.learned .win-art img{height:auto;object-fit:contain}
+.learned h2{font-size:clamp(1.48rem,7vw,2.15rem)}
+.learned .win-art svg:last-child{transform:rotate(18deg)}
+@media(prefers-reduced-motion:no-preference){
+ .learned .win-art svg{animation:pop .45s .1s both}
+ .learned .win-art svg:last-child{animation-delay:.22s}
+}
 .practice .cell.focused:focus-visible{outline:none}
 .practice #message .actions button.link{min-height:41px}
 @media(max-width:940px){

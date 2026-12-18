@@ -1,8 +1,9 @@
+import {bindGestures} from './gestures.js';
 import {intro,bahulu} from './story.js';
-import {WORLDS_UNLOCK,worldsUnlocked,standalonePractice,HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
+import {WORLDS_UNLOCK,worldsUnlocked,standalonePractice,HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,strokeMark,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
 
 // Public release label. This is independent of the local save format.
-const GAME_VERSION='2.0.0-beta.4';
+const GAME_VERSION='2.0.0-rc.1';
 
 const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)];
 const icon=(name,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -101,20 +102,27 @@ function patterns(val){
  ];
  return '<span class="pattern" aria-hidden="true">'+('<svg viewBox="0 0 20 20">'+paths[val]+'</svg>').repeat(4)+'</span>';
 }
+function instruction(text){
+ return window.matchMedia?.('(pointer:fine)').matches?text.replace('Double-tap','Double-click'):text;
+}
 function focusLesson(){
  const step=lesson(state);
  if(!step)return;
  if(step.action)control(step.action).focus({preventScroll:true});
  else focusBoard(step.tile);
- live('Step '+state.guide+' of '+lessons.length+'. '+step.text.replace(/<[^>]*>/g,''));
+ live('Step '+state.guide+' of '+lessons.length+'. '+instruction(step.text).replace(/<[^>]*>/g,''));
 }
 function drawCells(){
- const s=state,focus=lesson(s)?.tile;
  board.classList.toggle('patterned',progress.pattern);
- tiles.forEach((el,i)=>{
+ const step=lesson(state);
+ tiles.forEach((el,i)=>drawCell(el,i,step));
+}
+function drawCell(el,i,step=null){
+  const s=state,focus=step?.tile??step?.double;
   let img='',tag='Empty';
   el.disabled=s.practice&&i!==focus;
-  if(s.practice)el.tabIndex=i===focus?0:-1;
+  if(s.practice)el.tabIndex=i===(step?.tile)?0:-1;
+  el.classList.toggle('trail',!!step?.trail?.includes(i));
   if(s.seats.has(i)){img=art(who.art);tag=who.name+' seated'}
   else if(notice?.kind==='mistake'&&s.error?.i===i){img=icon('alert','alert');tag='Wrong seat'}
   else if(s.marks.has(i)){img=icon('x','xmark');tag='Excluded'}
@@ -124,13 +132,12 @@ function drawCells(){
   el.classList.toggle('filled',s.seats.has(i));
   if(s.seats.has(i))el.setAttribute('aria-disabled','true');else el.removeAttribute('aria-disabled');
   if(clue)img+=icon('spark','clue-star');
-  el.setAttribute('aria-label',infoLabel(i)+'. '+tag+(clue?(s.hint?'. Hint':'. Revealed'):i===focus?'. Tutorial target':''));
+  el.setAttribute('aria-label',infoLabel(i)+'. '+tag+(clue?(s.hint?'. Hint':'. Revealed'):i===step?.double?instruction('. Double-tap or select Place'):i===focus?'. Tutorial target':''));
   const token=tag+'|'+clue+'|'+progress.pattern;
   if(el.dataset.token!==token){
    el.dataset.token=token;
    el.innerHTML=(progress.pattern?patterns(s.grid[i]):'')+img+'<span class="edges"></span>';
   }
- });
 }
 function swatches(){
  return flagColours.map((col,i)=>'<button aria-label="'+flagNames[i]+' flag" title="'+flagNames[i]+' flag" data-colour="'+i+'" class="swatch" style="--flag:'+col+'" aria-pressed="'+(i===progress.colour)+'"><span>'+(i===progress.colour?icon('check'):'')+'</span></button>').join('');
@@ -168,7 +175,7 @@ function guidance(){
  message.classList.toggle('note',!!s.hint||!!notice);
  if(s.hint){
   title=who.tip+' · '+s.budget.hints+' left';
-  body=s.hint.text+' Select Place, then the outlined tile.';
+  body=s.hint.text+instruction(' Double-tap the outline or use Place.');
   pic=art('clue');actions=button('dismiss','Got it');
  }else if(notice){
   title=notice.title;body=notice.body;pic=art(notice.pic||who.art);
@@ -176,13 +183,13 @@ function guidance(){
   actions+=button('dismiss','Close','link');
  }else if(guide){
   title='Kopi’s tutorial';
-  body=lesson(s).text;
+  body=instruction(lesson(s).text);
   steps='<span class="steps" aria-label="Step '+guide+' of '+lessons.length+'">'+lessons.map((_,i)=>'<i class="'+(i<guide?'done':'')+'"></i>').join('')+'</span>';
   actions=button('skip','Skip tutorial','link');
   pic='<span class="round">'+icon('idea')+'</span>';
  }else{
   message.classList.add('compact');
-  const text=s.mode==='flag'?'Tap a tile to add or remove a flag.':s.mode==='place'?'Tap a seat for '+who.name+'.':'Tap a tile to mark × or clear it.';
+  const text=s.mode==='flag'?'Tap a tile to add or remove a flag.':s.mode==='place'?'Tap a seat for '+who.name+'.':instruction('Tap or drag for ×. Double-tap to place.');
   message.innerHTML=icon('info')+'<p>'+text+'</p>';return;
  }
  message.innerHTML=pic+'<div class="copy"><h3>'+title+steps+'</h3><p>'+body+'</p></div><div class="actions">'+actions+'</div>';
@@ -209,12 +216,13 @@ function mistakeText(i){
  }
  return at+' leaves no way to complete this table.';
 }
-function play(i){
+function play(i,prior=null){
  const s=state;
  const result=move(s,i);
  if(result==='none')return;
  notice=null;flagOpen=false;
  if(result==='mistake'){
+  if(prior)s.error={i,mark:prior.mark,flag:prior.flag};
   s.hint=null;
   notice={kind:'mistake',pic:'oops',title:'Alamak! One heart lost',body:mistakeText(i)+' '+s.lives+(s.lives===1?' heart left.':' hearts left.')};
   live(notice.title+'. '+notice.body);
@@ -222,7 +230,7 @@ function play(i){
   live(infoLabel(i)+'. '+(result==='seat'||result==='win'?who.name+' seated. '+s.seats.size+' of '+s.n:tiles[i].dataset.token==='Empty'?'Marked':'Updated'));
  }
  sound(result);
- if(s.practice&&s.won){finishTutorial();return}
+ if(s.practice&&s.won){finishTutorial(true);return}
  save();draw();
  if(s.practice)focusLesson();
  if(s.won)victory();
@@ -270,11 +278,16 @@ function launch(){
  if(progress.journey==='meet')return meetLulu();
  opening();
 }
-function finishTutorial(){
+function finishTutorial(completed=false){
  if(!state?.practice&&currentDialog!=='opening')return;
  if(state?.standalone)return home();
  progress.journey='meet';progress.practiceSave=null;progress.collection=[bahulu.id];
- home('',false);save();meetLulu();
+ home('',false);save();
+ if(!completed)return meetLulu();
+ show('learned','<div class="win-art">'+icon('spark')+art('yay','portrait')+icon('spark')+'</div>'+
+  heading('Congratulations!','Tutorial complete')+
+  '<p>You found all four seats! Next stop, '+worlds[0].city+'. '+worlds[0].name+' is waiting for breakfast.</p>'+
+  stack(button('meet-lulu','Meet '+worlds[0].name)),false,'celebration learned');
 }
 function meetLulu(context='first'){
  const w=worlds[0],fromBook=context==='book';
@@ -355,6 +368,7 @@ function confirmStart(level){
  show('confirm',heading('Change level?')+'<p>Your current board will clear. Completed levels and rewards stay saved.</p>'+stack('<button class="primary" data-go="'+level+'">Continue</button>'+button('levels-back','Cancel','link')));
 }
 function returnFromDialog(){
+ if(currentDialog==='learned')return meetLulu();
  if(currentDialog==='book'||currentDialog==='confirm'){showLevels(worldPage.index,worldPage.page);return}
  if(currentDialog==='warning'){options('erase');return}
  if(currentDialog==='guide'){endGuide();return}
@@ -380,6 +394,7 @@ function act(a){
  case 'launch':launch();break;
  case 'replay-tutorial':if(!s&&canReplayTutorial())openBoard(standalonePractice(progress));break;
  case 'begin-tutorial':start(0,true);break;
+ case 'meet-lulu':if(currentDialog==='learned')meetLulu();break;
  case 'start-lulu':start(1,progress.saved?.level===1);break;
  case 'read-story':meetLulu('book');break;
  case 'levels-back':showLevels(worldPage.index,worldPage.page);break;
@@ -422,18 +437,43 @@ function act(a){
  }
  sound('tap');
 }
+function tapTile(i){
+ if(!state||modal.open||(state.practice&&lesson(state)?.tile!==i))return;
+ focusBoard(i,false);play(i);
+}
+const resetGestures=bindGestures(board,{
+ current:()=>state&&!state.won&&state.lives&&!modal.open?state:null,
+ tap:tapTile,
+ place(i,prior){
+  if(state.practice&&lesson(state)?.double!==i)return;
+  state.mode='place';
+  focusBoard(i,false);play(i,prior);
+ },
+ paint(path,erase){
+  const changed=path.filter(i=>strokeMark(state,i,erase));
+  if(changed.length){
+   if(state.practice)drawCells();
+   else for(const i of changed)drawCell(tiles[i],i);
+  }
+  return changed.length;
+ },
+ finish(erase,count){
+  notice=null;flagOpen=false;
+  draw();save();sound('mark');
+  if(state.practice)focusLesson();
+  else live(count+(count===1?' tile':' tiles')+(erase?' cleared.':' marked.'));
+ }
+});
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b||b.disabled)return;
+ resetGestures();
  const d=b.dataset;
  if(!interacted){
   interacted=true;
   if(!['music-setting','erase-confirm'].includes(d.act))syncMusic();
  }
- if(d.i!==undefined){
-  if(state.practice&&lesson(state)?.tile!==+d.i)return;
-  focusBoard(+d.i,false);play(+d.i);return;
- }
+ if(d.i!==undefined)return tapTile(+d.i);
  if(d.colour!==undefined){if(!state.practice){chooseColour(+d.colour);sound('flag')}return}
  if(d.world!==undefined){showLevels(+d.world);return}
  if(d.page!==undefined){if(worldPage)showLevels(worldPage.index,+d.page);return}
@@ -451,6 +491,7 @@ function focusBoard(i,focus=true){
  tiles[hoverCell].tabIndex=-1;hoverCell=i;tiles[i].tabIndex=0;if(focus)tiles[i].focus({preventScroll:true});
 }
 document.addEventListener('keydown',e=>{
+ resetGestures();
  if(e.ctrlKey||e.altKey||e.metaKey)return;
  if(currentDialog==='guide'&&!showingRules&&['ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault();act(e.key==='ArrowLeft'?'prev-page':'next-page');return;
@@ -485,7 +526,7 @@ function syncMusic(){
 }
 document.addEventListener('visibilitychange',syncMusic);
 function home(announcement='',focus=true){
- close();state=null;notice=null;who=null;flagOpen=false;tiles=[];board.replaceChildren();
+ close();state=null;notice=null;who=null;flagOpen=false;tiles=[];board.replaceChildren();message.replaceChildren();
  document.body.classList.add('at-home');document.body.classList.remove('practice');
  const id=progress.current-1,place=worlds[Math.floor(id/100)].city;
  $('#game-version').textContent='v'+GAME_VERSION;
@@ -520,6 +561,7 @@ function warnErase(failed=false){
   stack('<button class="alt" data-act="keep" data-main>Cancel</button>'+button('erase-confirm','Clear all save data','primary danger')),true,'warning');
 }
 function resetToMenu(){
+ state=null;resetGestures();
  progress=readProgress(null,newSeed());
  interacted=false;
  home('Save cleared. Play starts with Kopi’s story.');
@@ -534,8 +576,8 @@ window.addEventListener('storage',e=>{
  if(e.key===key&&e.newValue===null){raw=null;resetToMenu()}
 });
 const pages=[
- ['start','Find the first seat','Place one Kopi in each colour, row and column. No two can touch, even diagonally. Yellow has only one tile. Choose <b>Place</b>, then tap that yellow tile.'],
- ['exclude','Rule out neighbours','After placing Kopi, <b>Exclude</b> turns on. Tap to mark a tile with ×. Tap again to clear it. These three tiles touch Kopi, including both diagonals.'],
+ ['start','Find the first seat','Place one Kopi in each colour, row and column. No two can touch, even diagonally. Yellow has only one tile. <b>Double-click or double-tap</b> it to seat Kopi. You can also choose <b>Place</b> and tap once.'],
+ ['exclude','Rule out neighbours','After placing Kopi, <b>Exclude</b> turns on. Drag down the three tiles beside Kopi to mark ×. Start on an × to erase a line. A single tap toggles one mark. Dragging leaves flags and characters alone.'],
  ['flag','Flag a possibility','Only the bottom tile in the third column is still free. Choose <b>Flag</b>, pick a colour and tap the tile. Flags are notes. Tap with the same colour to remove one.'],
  ['wrong','Recover a heart','In a normal level, a red alert marks a mistake. Here the seat touches Kopi diagonally. Each wrong placement costs one of your three hearts. <b>Undo</b> restores the last lost heart once per attempt.'],
  ['hint','Ask Kopi for a hint','<b>Hint</b> outlines a correct seat without filling it. Here it confirms the blue flag. Select <b>Place</b> and tap that tile. Every retry or restart restores all three hints and Undo.'],
@@ -553,8 +595,9 @@ function guide(index,rules=false){
  const content=rules?
   '<div class="rules">'+
    '<p><b>Find every seat.</b> Place one character per colour, row and column. No two may touch, even diagonally. Each puzzle has one solution.</p>'+
-   '<p><b>Exclude</b> adds or clears an ×. <b>Flag</b> marks a possible seat. Choose a colour, then tap the same flag again to remove it.</p>'+
-   '<p><b>Place</b> seats a character. A wrong choice costs a heart. <b>Undo</b> restores the last lost heart once per attempt.</p>'+
+   '<p><b>Exclude.</b> Tap to toggle ×. Hold and drag from an empty tile to mark a line, or start on × to erase. Dragging skips flags and characters.</p>'+
+   '<p><b>Flag</b> marks a possible seat. Choose a colour, then tap the same flag again to remove it.</p>'+
+   '<p><b>Double-click or double-tap</b> a tile to seat a character, even on an × or a flag. You can also select <b>Place</b> and tap once. A mistake costs one heart. <b>Undo</b> restores the last lost heart once per attempt.</p>'+
    '<p><b>Hint</b> highlights a correct seat. Restarts and retries give you three hints, three hearts and one Undo.</p>'+
    '<p><b>Superhero</b> arrives with one charge at Kajang Level 50. Get another every ten new levels from Level 60. Charges stack across worlds. Use one per attempt to fill a seat. Restarting won’t refund a charge.</p>'+
    '<h3>Keyboard shortcuts</h3><p><kbd>← ↑ ↓ →</kbd> Move &nbsp; <kbd>Space</kbd> Select &nbsp; <kbd>Esc</kbd> Pause</p>'+

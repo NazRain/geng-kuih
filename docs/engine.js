@@ -141,23 +141,27 @@ function makeBoard(p,level,grid){
   lives:3,error:null,mode:'exclude',hint:null,heroUsed:false,won:false,firstClear:false,reward:false,guide:practice?1:0};
 }
 // The six guided actions are the sole source for input permissions and prompts.
+const neighbours=[2,6,10];
 export const lessons=[
- {mode:'place',tile:7,ask:'Fit one Kopi in each colour, row and column. Choose <strong>Place</strong>.',tap:'Yellow has only one seat. Tap the outlined yellow tile.'},
- {mode:'exclude',tile:2,ask:'Choose <strong>Exclude</strong> to rule out a neighbour.',tap:'Seats can’t touch, even diagonally. Tap the outlined mint tile to mark ×.'},
+ {mode:'place',tile:7,ask:'One Kopi per colour, row and column. <strong>Double-tap</strong> yellow or choose <strong>Place</strong>.',tap:'Yellow has only one seat. Tap the outlined yellow tile.'},
+ {mode:'exclude',path:neighbours,ask:'Choose <strong>Exclude</strong> to rule out neighbours.',tap:'Seats can’t touch, even diagonally. <strong>Drag down</strong> the outlined tiles to mark ×, or tap each in order.'},
  {mode:'flag',tile:14,ask:'Only one seat in column 3 is still possible. Choose <strong>Flag</strong>.',tap:'Tap the outlined blue tile to flag it as a possible seat.'},
- {mode:'place',tile:14,ask:'A flag is a note. Choose <strong>Place</strong> to confirm the seat.',tap:'Tap the flagged tile to seat Kopi in column 3.'},
- {mode:'place',tile:8,ask:'Only one pink tile fits without touching Kopi. Choose <strong>Place</strong>.',tap:'Tap the outlined pink tile on the left.'},
- {mode:'place',tile:1,ask:'One row and one column still need a Kopi. Choose <strong>Place</strong>.',tap:'Tap the outlined mint tile where they meet to finish practice.'}
+ {mode:'place',tile:14,ask:'A flag is a note. <strong>Double-tap</strong> the flag or choose <strong>Place</strong> to confirm.',tap:'Tap the flagged tile to seat Kopi in column 3.'},
+ {mode:'place',tile:8,ask:'Only one pink seat fits. <strong>Double-tap</strong> it or choose <strong>Place</strong>.',tap:'Tap the outlined pink tile on the left.'},
+ {mode:'place',tile:1,ask:'One row and column remain. <strong>Double-tap</strong> the mint seat or choose <strong>Place</strong>.',tap:'Tap the outlined mint tile where they meet to finish practice.'}
 ];
 export function lesson(s){
  if(!s.practice||s.won)return null;
  const step=lessons[s.guide-1];
- return s.mode===step.mode?{tile:step.tile,text:step.tap}:{action:step.mode,text:step.ask};
+ if(s.mode!==step.mode)return {action:step.mode,double:step.mode==='place'?step.tile:undefined,text:step.ask};
+ if(!step.path)return {tile:step.tile,text:step.tap};
+ const [tile,...trail]=step.path.filter(i=>!s.marks.has(i));
+ return {tile,trail,text:trail.length?step.tap:'Tap the last outlined tile to mark ×.'};
 }
 function advanceLesson(s){
  if(!s.practice||s.won)return;
- const done=step=>s.seats.has(step.tile)||(step.mode==='flag'&&s.flags.has(step.tile))||
-  (step.mode==='exclude'&&s.marks.has(step.tile));
+ const done=step=>step.path?step.path.every(i=>s.marks.has(i)):
+  s.seats.has(step.tile)||(step.mode==='flag'&&s.flags.has(step.tile));
  s.guide=1+lessons.findIndex(step=>!done(step));
 }
 const practiceBoard=p=>makeBoard(p,0,Array.from(PRACTICE_GRID,Number));
@@ -173,6 +177,11 @@ export function practice(p,continuing=false){
   // Earlier tutorials allowed free play. Keep completed moves and resume at
   // the first missing step, even when a player previously went out of order.
   s.hint=null;s.error=null;s.lives=3;s.budget={hints:3,undo:true};
+  // The earlier exclusion step required just the top mark. Preserve the
+  // next lesson for players who already finished that step before upgrading.
+  if(s.guide>2&&s.seats.has(7)&&s.marks.has(neighbours[0])){
+   for(const i of neighbours)if(!s.flags.has(i))s.marks.add(i);
+  }
   advanceLesson(s);
   if(s.mode!==lessons[s.guide-1].mode)s.mode='exclude';
  }
@@ -245,6 +254,17 @@ export function superhero(s){
  const i=(s.hint||help(s))?.i;
  if(i===undefined)return false;
  s.heroUsed=true;s.p.spent++;seat(s,i);return i;
+}
+// A stroke never consumes a heart or overwrites a seat or a coloured flag.
+export function strokeMark(s,i,erase){
+ if(!validIndex(i,s.grid.length)||s.won||!s.lives||s.seats.has(i)||s.flags.has(i))return false;
+ if(s.practice){
+  if(erase||s.mode!=='exclude'||lesson(s)?.tile!==i)return false;
+  return move(s,i)==='mark';
+ }
+ if(erase)return s.marks.delete(i);
+ if(s.marks.has(i))return false;
+ s.marks.add(i);return true;
 }
 export function move(s,i){
  if(s.practice&&lesson(s)?.tile!==i)return 'none';
