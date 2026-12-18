@@ -102,7 +102,6 @@ button.primary.teal{background:var(--teal);color:white}
 .steps i.done{background:var(--teal)}
 #message.compact{width:fit-content;max-width:95vw;min-height:0;padding:9px 17px;border-width:2px;border-radius:26px;gap:12px;box-shadow:0 3px 0 var(--ink)}
 #message.compact p{margin:0}
-#message.compact .link{min-height:25px}
 #message.compact svg{width:23px;height:23px;color:var(--teal)}
 .sr{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(0deg)}45%{transform:translateY(-4px) rotate(-2deg)}}
@@ -133,13 +132,11 @@ dialog h2{font-size:clamp(1.82rem,4vw,2.25rem);margin:7px auto 13px;max-width:96
 .rules{text-align:left}
 .rules p{margin:13px auto}
 .rules b{color:var(--teal)}
-.rulebox{width:min(540px,94vw)}
 .portrait{width:158px;max-height:22svh;display:block;margin:0 auto 22px}
 .win-art{display:flex;align-items:center;justify-content:center;gap:20px;color:#efad26}
 .win-art img{margin:0 0 10px}
 .win-art svg{width:34px;height:34px}
 .celebration .eyebrow{display:inline-block;margin-top:14px}
-.reward{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:700;background:#ffe5a0;min-height:49px;padding:10px;border-radius:13px;margin:15px auto 0}
 .destination{border-radius:20px;height:188px;background:var(--photo) center/cover;position:relative;margin-bottom:62px}
 .destination img,.photo img{position:absolute;bottom:-40px;left:50%;transform:translateX(-50%);width:132px;height:132px;background:var(--paper);border-radius:100%;padding:8px;border:var(--rim)}
 .mapbox{width:min(730px,94vw)}
@@ -360,4 +357,24 @@ dialog h2{font-size:clamp(1.82rem,4vw,2.25rem);margin:7px auto 13px;max-width:96
  #level{font-size:clamp(1.15rem,5.2vw,1.44rem)}
  #seated{font-size:.875rem}
  .tools .modes .flag-group .swatch{display:none}
+}
+
+/* Keep the next lesson action distinct from selected and unavailable tools. */
+.practice .tools button[data-act]:disabled{
+ background:#e5e3df;color:#686765;border-color:#979692;box-shadow:0 2px 0 #aaa9a6;
+ filter:grayscale(1);cursor:default
+}
+.practice .tools button.next-action:not(:disabled){
+ color:var(--ink);background:var(--gold);border-color:var(--ink);box-shadow:0 3px 0 var(--ink),0 0 0 4px #f3bd4355
+}
+.practice .flag-group button:after{display:none}
+.practice .cell:disabled:not(.filled){filter:saturate(.6) brightness(.93)}
+.practice #board:has(.focused) .cell:disabled:not(.filled){filter:saturate(.45) brightness(.85)}
+.practice .cell.focused{z-index:3}
+.practice .cell.focused:focus-visible{outline:none}
+.practice #message .actions button.link{min-height:41px}
+@media(max-width:940px){
+ .tools .aids:has([data-act=superhero][hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tools .aids:has([data-act=superhero][hidden]) button[data-act]{flex-direction:row;gap:9px}
+ .tools .aids:has([data-act=superhero][hidden]) button .badge{position:static;margin:0}
 }

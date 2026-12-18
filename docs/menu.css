@@ -22,7 +22,7 @@ body.at-home :is(header,main,.scenery),body:not(.at-home) #home{display:none}
 .glint{position:absolute;color:#ffca4c;width:8%;height:auto;aspect-ratio:1;filter:drop-shadow(0 2px #573016)}
 .g1{left:11%;top:54%}.g2{width:6%;right:10%;top:28%}
 .choices{display:grid;margin:9% auto 0;width:76%;gap:clamp(12px,1.85svh,20px);justify-items:stretch}
-.choices button,.music-button{
+.choices button{
  background:var(--paper);color:var(--teal);border:3px solid var(--ink);border-radius:24px;
  min-height:clamp(48px,calc(var(--w)*.132),74px);box-shadow:inset 0 -5px #ecc689,inset 0 3px 0 #fffdf4,0 4px var(--ink),0 8px 12px #34160052;
  font:700 clamp(1.1rem,calc(var(--w)*.054),1.95rem)/1 var(--font);letter-spacing:-.025em;gap:.6em;padding:0 6px 3px
@@ -40,12 +40,8 @@ body.at-home :is(header,main,.scenery),body:not(.at-home) #home{display:none}
  font:700 .82rem/1.35 DM,system-ui,sans-serif;letter-spacing:.025em;white-space:nowrap
 }
 #game-version:empty{display:none}
-.music-button{position:absolute;top:max(20px,env(safe-area-inset-top));right:max(2vw,18px);min-height:0;border-radius:50%;height:54px;width:54px;border-width:2.5px;padding:0 0 4px}
-.music-button svg{width:25px}
-nav [data-act=game-music]{position:relative}
-:is(.music-button,nav [data-act=game-music])[aria-pressed=false]:after{content:'';width:67%;height:3px;position:absolute;transform:rotate(45deg);background:var(--red);box-shadow:0 0 0 1.7px var(--paper);border-radius:4px}
 @media (hover:hover){
- .choices button:hover,.music-button:hover{transform:translateY(-3px);filter:brightness(1.06)}
+ .choices button:hover{transform:translateY(-3px);filter:brightness(1.06)}
 }
 @media (min-aspect-ratio:2/1){
  #home{background-position:54% 34%}
@@ -67,11 +63,8 @@ nav [data-act=game-music]{position:relative}
  .choices{width:95%;gap:clamp(11px,1.8svh,19px);margin:0}
  .choices button{min-height:clamp(47px,6.9svh,68px);font-size:clamp(1.15rem,2.6svh,1.65rem);border-radius:19px}
  #launch{min-height:clamp(63px,8.9svh,90px);font-size:clamp(1.6rem,3.75svh,2.2rem)}
- .music-button{width:44px;height:44px;right:10px;top:max(12px,env(safe-area-inset-top));box-shadow:inset 0 -3px #ecc689,0 2px var(--ink)}
- .music-button svg{width:21px}
 }
 @media (max-aspect-ratio:1/1) and (max-width:525px){
- .sign{left:-4%;width:96%}
  #home{background-position:center,82% center}
 }
 @media (min-aspect-ratio:1/1) and (max-height:570px){
@@ -99,28 +92,41 @@ nav [data-act=game-music]{position:relative}
 .warning h2{color:inherit}
 .warning p{color:var(--ink);margin:13px auto}
 .warning .danger{color:white;background:#aa3223}
-dialog.manual{width:min(660px,calc(100vw - 24px));padding:25px clamp(14px,3vw,29px)}
-.manual h2{font-size:clamp(1.47rem,4vw,2rem)}
-.manual img{display:block;width:100%;height:auto;max-height:49svh;aspect-ratio:758/504;object-fit:contain;margin:0 auto;border-radius:15px}
-.manual p{text-align:left;font-size:clamp(.98rem,2vw,1.08rem);margin:16px 2px 0;min-height:4.2em}
-.manual p b{color:var(--teal)}
-.manual .pager{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:17px}
-.pager button{min-width:100px;flex:1}
-.manual .eyebrow{letter-spacing:.085em;font-size:.81rem}
-@media (max-height:570px) and (min-aspect-ratio:3/2){
- dialog.manual{display:grid;grid-template-columns:46% 1fr;gap:8px 16px;padding:20px;width:min(850px,96vw)}
- .manual img{grid-column:1;grid-row:1/5;align-self:center;max-height:75svh}
- .manual h2,.manual p,.manual .pager{margin:0}
- .manual h2{font-size:1.3rem}
- .manual p{font-size:.94rem}
- .manual button.alt,.manual button.primary{padding:6px}
+/* One guide, with a square view of each example board and a rules reference. */
+dialog.manual{width:min(680px,calc(100vw - 24px));padding:22px clamp(14px,3vw,29px) 24px}
+.manual h2{font-size:clamp(1.55rem,4vw,2rem);margin:0 auto 14px}
+.manual .tabs{margin:0 auto 18px}
+.manual .tabs button{padding:5px 7px;min-height:43px;font-size:clamp(.87rem,3.8vw,1rem)}
+.guide-demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.example{aspect-ratio:1;width:100%;border-radius:16px;overflow:hidden;background:#efddbf}
+.example img{display:block;width:100%;height:100%;object-fit:cover;object-position:left center}
+.guide-text,.manual .rules{text-align:left}
+.guide-text h3,.manual .rules h3{font-size:1.35rem;margin:5px 0 10px}
+.guide-text p,.manual .rules p{font-size:1rem;line-height:1.45}
+.guide-text b{color:var(--teal)}
+.manual .pager{display:flex;gap:12px;margin-top:18px}
+.pager button{flex:1}
+.manual .eyebrow{letter-spacing:.085em;font-size:.84rem}
+.manual .rules{margin:8px 0 20px}
+.manual .rules h3{margin-top:18px}
+kbd{border:1px solid #b69769;border-bottom-width:2px;border-radius:6px;padding:2px 6px;color:var(--teal);background:var(--pale);font:700 .86rem DM,sans-serif;white-space:nowrap;line-height:1.75}
+.manual .replay-intro{display:flex;width:100%;margin-top:9px}
+@media(max-width:580px) and (orientation:portrait){
+ .guide-demo{grid-template-columns:1fr;gap:14px}
+ .example{width:min(72%,31svh);margin:auto}
+ .guide-text h3{font-size:1.24rem;margin-bottom:5px}
+ .guide-text{text-align:center}
+ .manual .tabs{margin-bottom:14px}
+ .manual .rules p{font-size:.98rem}
 }
-
-@media (max-width:399px){
- .mast nav{gap:6px}
- .mast .sound{display:none}
+@media(max-height:490px) and (orientation:landscape){
+ dialog.manual{padding:14px 20px}
+ .manual .tabs{margin-bottom:10px}
+ .manual h2{font-size:1.3rem;margin-bottom:10px}
+ .guide-demo{grid-template-columns:min(41%,46svh) 1fr}
+ .manual .pager{margin-top:10px}
+ .manual .replay-intro{margin-top:4px}
 }
-
 /* The two large actions lead to the board and the world selection. */
 .choices{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(9px,1vw,14px)}
 .choices :is(#launch,.worlds,#home-status){grid-column:1/-1}
@@ -140,7 +146,6 @@ dialog.manual{width:min(660px,calc(100vw - 24px));padding:25px clamp(14px,3vw,29
 }
 .level-links{display:flex;align-items:center;justify-content:space-evenly;gap:4px;flex-wrap:wrap}
 .level-links img{width:33px;height:33px}
-.manual .replay-intro{margin-top:15px}
 .celebration .win-art{gap:2%}
 .celebration .win-art img{width:35%;min-width:0}
 .celebration .win-art svg{width:10%}
@@ -191,6 +196,17 @@ dialog.storybook{width:min(546px,calc(100vw - 24px));padding:0;overscroll-behavi
  .storybook .journey-art,.postcard{height:100%;max-height:none;aspect-ratio:auto;border:0;border-right:var(--rim);object-position:42% 50%;margin:0}
  .postcard .friend{width:83%;height:70%;bottom:10%}
  .storybook .close{top:6px;right:6px;width:30px;height:30px}
- .manual .replay-intro{margin:0}
- .manual img{grid-row:1/6}
+}
+
+.tutorial-choice{display:flex;align-items:center;flex-direction:column;gap:9px}
+.tutorial-choice button.link{padding:0 12px}
+@media(max-height:700px){
+ .opening .story-copy{padding-block:13px 16px}
+ .opening .journey-art{max-height:25svh}
+ .tutorial-choice{gap:4px}
+}
+@media(max-height:560px) and (min-aspect-ratio:3/2){
+ .opening .journey-art{max-height:none}
+ .tutorial-choice{flex-direction:row;justify-content:center;gap:14px}
+ .tutorial-choice button.primary{min-width:0;margin:0}
 }

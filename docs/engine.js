@@ -96,8 +96,11 @@ export function inspect(grid,placed=[],excluded=[]){
  if(!count)return bad('impossible');
  return {state:count>1?'ambiguous':placed.length===n?'completed':'valid',count,solution};
 }
+// Grant on entry, so finishing Level 49 by itself does not award a charge.
+export const HERO_START=50;
+const earnedThrough=level=>level<HERO_START?0:1+Math.floor((level-HERO_START)/10);
 export function freshProgress(seed=0){
- return {seed,cleared:0,current:1,spent:0,sound:true,pattern:false,colour:0,music:true,started:false,saved:null,journey:"intro",practiceSave:null,collection:[]};
+ return {seed,cleared:0,current:1,heroEarned:0,spent:0,sound:true,pattern:false,colour:0,music:true,started:false,saved:null,journey:"intro",practiceSave:null,collection:[]};
 }
 export function readProgress(text,seed){
  const p=freshProgress(seed);
@@ -106,7 +109,12 @@ export function readProgress(text,seed){
   if(!d||!validIndex(d.cleared,LIMIT+1))return p;
   p.cleared=d.cleared;
   if(Number.isInteger(d.seed))p.seed=d.seed>>>0;
-  if(validIndex(d.spent,Math.floor(p.cleared/10)+1))p.spent=d.spent;
+  // Old versions granted charges from Level 10. Rebuild the balance from
+  // legitimate milestones, honouring prior spending without carrying over debt.
+  const minimum=earnedThrough(p.cleared);
+  const maximum=earnedThrough(Math.min(LIMIT,p.cleared+1));
+  p.heroEarned=(d.heroEarned===maximum||d.saved?.level===p.cleared+1)?maximum:minimum;
+  if(validIndex(d.spent,Math.floor(p.cleared/10)+1))p.spent=Math.min(p.heroEarned,d.spent);
   p.current=validIndex(d.current-1,Math.min(LIMIT,p.cleared+1))&&Number.isInteger(d.current)?d.current:Math.min(LIMIT,p.cleared+1);
   for(const k of ['sound','pattern'])if(typeof d[k]==='boolean')p[k]=d[k];
   if(validIndex(d.colour,4))p.colour=d.colour;
@@ -130,10 +138,37 @@ function makeBoard(p,level,grid){
   world:practice?0:Math.floor((level-1)/100),seats:new Set(),marks:new Set(),flags:new Map(),
   lives:3,error:null,mode:'exclude',hint:null,heroUsed:false,won:false,firstClear:false,reward:false,guide:practice?1:0};
 }
+// The six guided actions are the sole source for input permissions and prompts.
+export const lessons=[
+ {mode:'place',tile:7,ask:'Fit one Kopi in each colour, row and column. Choose <strong>Place</strong>.',tap:'Yellow has only one seat. Tap the outlined yellow tile.'},
+ {mode:'exclude',tile:2,ask:'Choose <strong>Exclude</strong> to rule out a neighbour.',tap:'Seats can’t touch, even diagonally. Tap the outlined mint tile to mark ×.'},
+ {mode:'flag',tile:14,ask:'Only one seat in column 3 is still possible. Choose <strong>Flag</strong>.',tap:'Tap the outlined blue tile to flag it as a possible seat.'},
+ {mode:'place',tile:14,ask:'A flag is a note. Choose <strong>Place</strong> to confirm the seat.',tap:'Tap the flagged tile to seat Kopi in column 3.'},
+ {mode:'place',tile:8,ask:'Only one pink tile fits without touching Kopi. Choose <strong>Place</strong>.',tap:'Tap the outlined pink tile on the left.'},
+ {mode:'place',tile:1,ask:'One row and one column still need a Kopi. Choose <strong>Place</strong>.',tap:'Tap the outlined mint tile where they meet to finish practice.'}
+];
+export function lesson(s){
+ if(!s.practice||s.won)return null;
+ const step=lessons[s.guide-1];
+ return s.mode===step.mode?{tile:step.tile,text:step.tap}:{action:step.mode,text:step.ask};
+}
+function advanceLesson(s){
+ if(!s.practice||s.won)return;
+ const done=step=>s.seats.has(step.tile)||(step.mode==='flag'&&s.flags.has(step.tile))||
+  (step.mode==='exclude'&&s.marks.has(step.tile));
+ s.guide=1+lessons.findIndex(step=>!done(step));
+}
 export function practice(p,continuing=false){
  if(!p.started&&p.journey!=='meet')p.journey='tutorial';
  const s=makeBoard(p,0,Array.from(PRACTICE_GRID,Number));
- if(continuing&&p.practiceSave?.guide>0)return hydrate(s,p.practiceSave);
+ if(continuing&&p.practiceSave?.guide>0){
+  hydrate(s,p.practiceSave);
+  // Earlier tutorials allowed free play. Keep completed moves and resume at
+  // the first missing step, even when a player previously went out of order.
+  s.hint=null;s.error=null;s.lives=3;s.budget={hints:3,undo:true};
+  advanceLesson(s);
+  if(s.mode!==lessons[s.guide-1].mode)s.mode='exclude';
+ }
  return s;
 }
 export function attempt(p,level,original=false){
@@ -141,13 +176,17 @@ export function attempt(p,level,original=false){
  const old=level===1&&original;
  const s=makeBoard(p,level,old?Array.from(PRACTICE_GRID,Number):boardFor(level,p.seed));
  if(old)s.original=true;
+ const earned=earnedThrough(level);
+ if(earned>p.heroEarned){
+  p.heroEarned=earned;s.reward=true;
+ }
  p.current=level;p.started=true;p.saved=null;p.practiceSave=null;
  p.journey='playing';p.collection=[bahulu.id];
  return s;
 }
-export function charges(s){return Math.floor(s.p.cleared/10)-s.p.spent}
-export function canUndo(s){return !s.won&&s.error!==null&&s.budget.undo}
-export function canHero(s){return !s.practice&&!s.won&&s.lives>0&&s.p.cleared>=49&&!s.heroUsed&&charges(s)>0}
+export function charges(s){return s.p.heroEarned-s.p.spent}
+export function canUndo(s){return !s.practice&&!s.won&&s.error!==null&&s.budget.undo}
+export function canHero(s){return s.level>=HERO_START&&!s.won&&s.lives>0&&!s.heroUsed&&charges(s)>0}
 function help(s){
  const {grid,n,seats,solution}=s;
  const open=grid.map((_,i)=>i).filter(i=>![...seats].some(j=>blocks(i,j,grid,n)));
@@ -171,7 +210,7 @@ function help(s){
  return {i:pick,text:reason};
 }
 export function hint(s){
- if(s.won||!s.lives||!s.budget.hints||s.hint)return false;
+ if(s.practice||s.won||!s.lives||!s.budget.hints||s.hint)return false;
  s.hint=help(s);if(!s.hint)return false;
  s.budget.hints--;return true;
 }
@@ -190,7 +229,7 @@ function seat(s,i){
   s.won=true;s.guide=0;
   if(s.practice)return;
   if(s.p.cleared+1===s.level){
-   s.firstClear=true;s.p.cleared=s.level;s.reward=s.level%10===0;s.p.current=Math.min(s.level+1,LIMIT);
+   s.firstClear=true;s.p.cleared=s.level;s.p.current=Math.min(s.level+1,LIMIT);
   }
  }
 }
@@ -201,6 +240,12 @@ export function superhero(s){
  s.heroUsed=true;s.p.spent++;seat(s,i);return i;
 }
 export function move(s,i){
+ if(s.practice&&lesson(s)?.tile!==i)return 'none';
+ const result=applyMove(s,i);
+ if(s.practice&&result!=='none')advanceLesson(s);
+ return result;
+}
+function applyMove(s,i){
  if(!validIndex(i,s.grid.length)||s.seats.has(i)||s.won||s.lives===0)return 'none';
  if(s.mode==='exclude'){
   if(s.marks.has(i))s.marks.delete(i);
@@ -238,14 +283,14 @@ function hydrate(s,d){
  const p=s.p;
  if(!d||d.level!==s.level)return s;
  const ok=i=>validIndex(i,s.grid.length);
- if(!validIndex(d.lives-1,3)||!Number.isInteger(d.lives)||!validIndex(d.guide,7)||
+ if(!validIndex(d.lives-1,3)||!Number.isInteger(d.lives)||!validIndex(d.guide,lessons.length+1)||
    (s.practice!==(d.guide>0))||!['exclude','place','flag'].includes(d.mode)||
    !validIndex(d.budget?.hints,4)||typeof d.budget.undo!=='boolean'||typeof d.heroUsed!=='boolean'||
    typeof d.hint!=='boolean'||(d.hint&&d.budget.hints===3))return s;
  if(![d.seats,d.marks,d.flags].every(a=>Array.isArray(a)&&a.length<=s.grid.length)||
    d.seats.length>=s.n||!d.seats.every(i=>s.solution.includes(i))||!d.marks.every(ok)||
    !d.flags.every(a=>Array.isArray(a)&&a.length===2&&ok(a[0])&&validIndex(a[1],4)))return s;
- if(d.heroUsed&&(s.practice||p.cleared<49||!p.spent||!d.seats.length))return s;
+ if(d.heroUsed&&(s.practice||p.cleared<HERO_START-1||!p.spent||!d.seats.length))return s;
  const used=[...d.seats,...d.marks,...d.flags.map(a=>a[0])];
  if(new Set(used).size!==used.length)return s;
  const e=d.error;
