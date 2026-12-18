@@ -1,8 +1,8 @@
 import {intro,bahulu} from './story.js';
-import {HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
+import {WORLDS_UNLOCK,worldsUnlocked,standalonePractice,HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
 
 // Public release label. This is independent of the local save format.
-const GAME_VERSION='2.0.0-beta.2';
+const GAME_VERSION='2.0.0-beta.3';
 
 const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)];
 const icon=(name,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -17,7 +17,11 @@ const newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 let progress=readProgress(raw,newSeed());
 let state,who,notice=null,audio,worldPage,flagOpen=false,currentDialog='',hoverCell=0,tiles=[];
 function save(){
+ if(state?.standalone)return;
  if(state)checkpoint(state);
+ persist();
+}
+function persist(){
  try{
   const data=JSON.stringify(progress);
   localStorage.setItem(key,data);raw=data;storageOK=true;
@@ -44,8 +48,11 @@ const badge=n=>'<span class="badge">'+n+'</span>';
 const levelNum=()=>1+((state.level-1)%100);
 const infoLabel=i=>palette[state.grid[i]]+' '+label(i,state.n);
 function start(level,continuing=false){
+ openBoard(level===0?practice(progress,continuing):continuing?resume(progress):attempt(progress,level));
+}
+function openBoard(next){
  close();
- state=level===0?practice(progress,continuing):continuing?resume(progress):attempt(progress,level);
+ state=next;
  who=state.practice?companion:worlds[state.world];
  document.body.classList.remove('at-home');
  document.body.classList.toggle('practice',state.practice);
@@ -263,15 +270,13 @@ function launch(){
 }
 function finishTutorial(){
  if(!state?.practice&&currentDialog!=='opening')return;
- const replay=progress.started;
- if(!replay){
-  progress.journey='meet';progress.practiceSave=null;progress.collection=[bahulu.id];
- }
- home('',false);save();meetLulu(replay?'recap':'first');
+ if(state?.standalone)return home();
+ progress.journey='meet';progress.practiceSave=null;progress.collection=[bahulu.id];
+ home('',false);save();meetLulu();
 }
 function meetLulu(context='first'){
- const w=worlds[0],fromBook=context==='book',recap=context==='recap';
- const cta=fromBook?button('levels-back','Back to levels'):recap?button('home','Back to menu'):
+ const w=worlds[0],fromBook=context==='book';
+ const cta=fromBook?button('levels-back','Back to levels'):
   button('start-lulu',icon('play')+(progress.saved?.level===1?'Continue Level 1':'Start Level 1'));
  show(context==='book'?'book':'meet',
   '<div class="postcard"><span>'+icon('book')+' Kuih Collection · '+bahulu.number+'</span>'+art(w.art,'friend')+'</div>'+
@@ -289,7 +294,7 @@ function victory(){
  const s=state,crossed=levelNum()===100;
  const end=s.level===LIMIT;
  const next=end?'Main menu':crossed?'Meet '+worlds[s.world+1].name:'Play Level '+(levelNum()+1);
- const caption=end?'All four worlds complete. Every table has its breakfast crew!':crossed?'All 100 tables in '+who.city+' are full!':'Every seat is filled.';
+ const caption=s.level===WORLDS_UNLOCK&&s.firstClear?'Worlds unlocked! You can now choose a world from the main menu.':end?'All four worlds complete. Every table has its breakfast crew!':crossed?'All 100 tables in '+who.city+' are full!':'Every seat is filled.';
  show('victory','<div class="win-art">'+icon('spark')+art('yay','portrait')+art(who.art,'portrait')+icon('spark')+'</div>'+
  heading('Kopi’s on me, boss!',who.city+' · Level '+levelNum()+' complete')+
  '<p>'+caption+'</p>'+stack(button(end?'home':crossed?'unlock':'next',next)+button('replay','Play again','link')+(end?'':button('home','Main menu','link'))),false,'celebration');
@@ -303,10 +308,12 @@ function pause(){
  if(state.won)return victory();if(!state.lives)return outOfHearts();
  show('pause',heading('Game paused',state.practice?'Kopi’s tutorial':who.city+' · Level '+levelNum())+'<p class="tagline">Susun Kuih, Jangan Kacau!</p>'+
  stack(button('resume','Resume')+button('options',icon('sliders')+' Options','alt')+button('guide',icon('book')+' How to play','alt')+
-  button('restart',state.practice?'Restart tutorial':'Restart level','alt')+button('home','Main menu','link'))+
- '<p class="small">'+(storageOK?'Progress saves in this browser.':'Browser storage unavailable. Progress lasts for this tab.')+'</p>');
+  button('restart',state.practice?'Restart tutorial':'Restart level','alt')+button('home',state.standalone?'Exit tutorial':'Main menu','link'))+
+ '<p class="small">'+(state.standalone?'Exit to the main menu without changing your game.':storageOK?'Progress saves in this browser.':'Browser storage unavailable. Progress lasts for this tab.')+'</p>');
 }
+function canBrowseWorlds(){return !state&&worldsUnlocked(progress)}
 function showWorlds(){
+ if(!canBrowseWorlds())return;
  let html=heading('Choose a world','Geng Kuih')+'<div class="world-grid">';
  worlds.forEach((w,i)=>{
   const count=Math.min(100,Math.max(0,progress.cleared-i*100)),locked=progress.cleared<i*100;
@@ -318,7 +325,7 @@ function showWorlds(){
  show('worlds',html+'</div><p class="small">'+progress.cleared+' of 400 levels cleared</p>',true,'mapbox');
 }
 function showLevels(index,page){
- if(index<0||index>3||index*100>progress.cleared)return;
+ if(!canBrowseWorlds()||!Number.isInteger(index)||index<0||index>=worlds.length||index*100>progress.cleared)return;
  const cleared=Math.min(100,progress.cleared-index*100);
  worldPage={index,page:page??Math.min(3,Math.floor(cleared/25))};
  const w=worlds[index],offset=worldPage.page*25;
@@ -335,12 +342,12 @@ function showLevels(index,page){
  show('levels',html+'</div><div class="level-links">'+button('worlds',icon('map')+' All worlds','link')+story+'</div>',true,'levelbox');
 }
 function enterChosen(level){
- if(!progress.started)return launch();
+ if(!canBrowseWorlds())return;
  if(level===1)return meetLulu();
  start(level,progress.current===level);
 }
 function confirmStart(level){
- if(!Number.isInteger(level)||level<1||level>Math.min(progress.cleared+1,LIMIT))return;
+ if(!canBrowseWorlds()||!Number.isInteger(level)||level<1||level>Math.min(progress.cleared+1,LIMIT))return;
  const d=progress.saved;
  if(!d||level===progress.current||!(d.seats?.length||d.marks?.length||d.flags?.length||d.error||d.budget?.hints<3||!d.budget?.undo))return enterChosen(level);
  show('confirm',heading('Change level?')+'<p>Your current board will clear. Completed levels and rewards stay saved.</p>'+stack('<button class="primary" data-go="'+level+'">Continue</button>'+button('levels-back','Cancel','link')));
@@ -369,7 +376,7 @@ function act(a){
  case 'exclude':case 'flag':case 'place':selectMode(a);break;
  case 'close-picker':flagOpen=false;drawTools();break;
  case 'launch':launch();break;
- case 'opening':opening();break;
+ case 'replay-tutorial':openBoard(standalonePractice(progress));break;
  case 'begin-tutorial':start(0,true);break;
  case 'start-lulu':start(1,progress.saved?.level===1);break;
  case 'read-story':meetLulu('book');break;
@@ -380,17 +387,17 @@ function act(a){
  case 'erase':warnErase();break;
  case 'erase-confirm':if(currentDialog==='warning')clearSave();return;
  case 'keep':options('erase');break;
- case 'guide':guideFrom=currentDialog;guide(0);break;
+ case 'guide':if(s)guide(0);break;
  case 'guide-rules':guide(page,true);break;
  case 'guide-steps':guide(page);break;
  case 'prev-page':guide(Math.max(0,page-1));break;
  case 'next-page':guide(Math.min(page+1,pages.length-1));break;
  case 'end-guide':endGuide();break;
  case 'music-setting':
-  progress.music=!progress.music;syncMusic();save();options(a);return;
+  progress.music=!progress.music;syncMusic();persist();options(a);return;
  case 'sound-setting':
-  progress.sound=!progress.sound;save();options(a);break;
- case 'pattern':progress.pattern=!progress.pattern;if(s)drawCells();save();options(a);break;
+  progress.sound=!progress.sound;persist();options(a);break;
+ case 'pattern':progress.pattern=!progress.pattern;if(s)drawCells();persist();options(a);break;
  case 'skip':finishTutorial();break;
  case 'dismiss':clearNote();draw();save();break;
  case 'undo':restore();return;
@@ -407,7 +414,7 @@ function act(a){
  case 'worlds':showWorlds();break;
  case 'restart':show('restart',heading('Start over?')+'<p>Clear the board and start with three hearts, three hints and one Undo.'+(s.practice?'':' Spent Superhero charges stay spent.')+'</p>'+stack(button('retry',s.practice?'Restart tutorial':'Restart level')+button('pause','Cancel','link')));break;
  case 'replay':if(s.level===1){home('',false);meetLulu()}else start(s.level);break;
- case 'retry':start(s.level);break;
+ case 'retry':if(s.standalone)openBoard(standalonePractice(progress));else start(s.level);break;
  case 'unlock':unlock();break;
  case 'next':start(s.level+1);break;
  }
@@ -427,7 +434,7 @@ document.addEventListener('click',e=>{
  }
  if(d.colour!==undefined){if(!state.practice){chooseColour(+d.colour);sound('flag')}return}
  if(d.world!==undefined){showLevels(+d.world);return}
- if(d.page!==undefined){showLevels(worldPage.index,+d.page);return}
+ if(d.page!==undefined){if(worldPage)showLevels(worldPage.index,+d.page);return}
  if(d.level!==undefined){confirmStart(+d.level);return}
  if(d.go!==undefined){enterChosen(+d.go);return}
  if(d.act)act(d.act);
@@ -480,6 +487,11 @@ function home(announcement='',focus=true){
  document.body.classList.add('at-home');document.body.classList.remove('practice');
  const id=progress.current-1,place=worlds[Math.floor(id/100)].city;
  $('#game-version').textContent='v'+GAME_VERSION;
+ const worldsButton=control('worlds');
+ worldsButton.disabled=!worldsUnlocked(progress);
+ worldsButton.innerHTML=worldsButton.disabled?
+  icon('lock')+'<span>Worlds<small>Win Level '+WORLDS_UNLOCK+' to unlock</small></span>':
+  icon('map')+'<span>Worlds</span>';
  const fresh=progress.journey==='intro';
  $('#launch b').textContent=fresh?'Play':'Continue';
  $('#launch small').hidden=fresh;
@@ -526,7 +538,7 @@ const pages=[
  ['hint','Ask Kopi for a hint','<b>Hint</b> outlines a correct seat without filling it. Here it confirms the blue flag. Select <b>Place</b> and tap that tile. Every retry or restart restores all three hints and Undo.'],
  ['finish','Finish the table','After seating Kopi on blue and pink, one spot is left. Look for the empty row and column. They meet on the <b>second tile in the top row</b>. Place Kopi there to finish the tutorial.']
 ];
-let page=0,guideFrom='',showingRules=false;
+let page=0,showingRules=false;
 function guide(index,rules=false){
  page=index;showingRules=rules;
  const [file,title,copy]=pages[page],last=page===pages.length-1;
@@ -548,14 +560,10 @@ function guide(index,rules=false){
   '<div class="guide-demo"><div class="example"><img src="./guide/guide-'+file+'.jpg" alt="Practice example. '+title+'." width="758" height="504"></div>'+
    '<div class="guide-text"><span class="eyebrow">Step '+(page+1)+' of '+pages.length+'</span><h3>'+title+'</h3><p>'+copy+'</p></div></div>'+
   '<div class="pager">'+back+next+'</div>';
- show('guide',heading('How to play')+tabs+content+
-  (!state?button('opening',icon('play')+(progress.started?' Replay intro &amp; tutorial':' Intro &amp; tutorial'),'link replay-intro'):''),true,'manual');
+ show('guide',heading('How to play')+tabs+content,true,'manual');
  live(rules?'Rules and keyboard shortcuts':title+'. '+copy.replace(/<[^>]*>/g,''));
 }
-function endGuide(){
- if(guideFrom==='pause')pause();
- else close();
-}
+function endGuide(){pause()}
 
 home('',false);
 

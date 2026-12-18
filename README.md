@@ -1,10 +1,14 @@
-# Geng Kuih v2.0.0-beta.2
+# Geng Kuih v2.0.0-beta.3
 
-A Malaysian breakfast puzzle game for desktop and touch. Play opens Kopi’s journey across Malaysia. Players can start or skip the tutorial on the opening screen. The practice table enables just the next tool or tile. Pause and Skip tutorial remain available. Completing or skipping practice opens Lulu’s Kuih Bahulu story card before the first empty 4×4 board in Kajang. Continue restores the last unfinished board on this browser. There are four worlds of 100 levels each. The game uses local assets and has no tracking or remote game account.
+A Malaysian breakfast puzzle game for desktop and touch. Play opens Kopi’s journey across Malaysia. Players can start or skip the tutorial on the opening screen. The practice table enables just the next tool or tile. Pause and Skip tutorial remain available. Completing or skipping the first tutorial opens Lulu’s Kuih Bahulu story card before the first empty 4×4 board in Kajang. Continue restores the last unfinished board on this browser. There are four worlds of 100 levels each. The game uses local assets and has no tracking or remote game account.
 
 ## Menu and play
 
-Open Options to control the instrumental, sound effects and tile patterns independently. The music starts with a player action and pauses in a hidden tab. How to play brings the six board screenshots, rules and keyboard shortcuts together. From the main menu, use How to play → Replay intro & tutorial to practise while keeping your saved level. Worlds → Kajang → Lulu’s story reopens entry 001. World selection lives on the main menu. Pause provides these same controls and a way back to the main menu.
+Open Options to control the instrumental, sound effects and tile patterns independently. The music starts with a player action and pauses in a hidden tab. Pause → How to play brings the six board screenshots, rules and keyboard shortcuts together.
+
+Replay tutorial on the main menu starts a fresh practice table without either story. Finish, skip or use Pause → Exit tutorial to return to the menu. A replay leaves your saved level and any unfinished first tutorial intact.
+
+Win Kajang Level 25 to unlock Worlds on the main menu. Worlds → Kajang → Lulu’s story reopens entry 001. Finish each world’s 100 levels to unlock the next destination.
 
 Tap an empty tile to make or clear an exclusion. Flags are coloured notes. Select Place and a tile for a single placement. Use the arrow keys to move focus, Space to act, X to exclude, F to flag, P to place and Esc to pause.
 

@@ -4,6 +4,8 @@ import './characters.js';
 import {bahulu} from './story.js';
 
 export const LIMIT=layouts.length;
+export const WORLDS_UNLOCK=25;
+export const worldsUnlocked=p=>p.cleared>=WORLDS_UNLOCK;
 // Only display data lives in the catalogue. Save IDs and puzzle order stay stable.
 export function catalogue(entries){
  if(!Array.isArray(entries)||entries.length!==4)throw Error('Expected four worlds in characters.js');
@@ -158,9 +160,14 @@ function advanceLesson(s){
   (step.mode==='exclude'&&s.marks.has(step.tile));
  s.guide=1+lessons.findIndex(step=>!done(step));
 }
+const practiceBoard=p=>makeBoard(p,0,Array.from(PRACTICE_GRID,Number));
+// A menu replay never reads a tutorial checkpoint or advances the opening story.
+export function standalonePractice(p){
+ return {...practiceBoard(p),standalone:true};
+}
 export function practice(p,continuing=false){
  if(!p.started&&p.journey!=='meet')p.journey='tutorial';
- const s=makeBoard(p,0,Array.from(PRACTICE_GRID,Number));
+ const s=practiceBoard(p);
  if(continuing&&p.practiceSave?.guide>0){
   hydrate(s,p.practiceSave);
   // Earlier tutorials allowed free play. Keep completed moves and resume at
@@ -270,7 +277,7 @@ function applyMove(s,i){
 // Snapshot only an unfinished attempt. Recompute the grid, solution and all hint copy on load.
 export function checkpoint(s){
  const {level,lives,seats,marks,flags,error,mode,hint,heroUsed,budget,guide}=s;
- if(s.practice&&s.p.journey!=='tutorial')return;
+ if(s.standalone||(s.practice&&s.p.journey!=='tutorial'))return;
  const target=s.practice?'practiceSave':'saved';
  s.p[target]=s.won||!lives?null:{level,lives,...(s.original?{original:true}:{}),seats:[...seats],marks:[...marks],flags:[...flags],
   error:error&&{...error},mode,hint:!!hint,heroUsed,budget:{...budget},guide};
