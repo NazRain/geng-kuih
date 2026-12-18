@@ -1,8 +1,7 @@
 import {LIMIT,worlds,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
 
-const GAME_VERSION = "1.0.0-beta.1";
-document.getElementById("game-version").textContent =
-  `v${GAME_VERSION}`;
+// Public release label. This is independent of the local save format.
+const GAME_VERSION='1.2.0-beta.1';
 
 const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)];
 const icon=(name,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -448,6 +447,7 @@ function home(announcement='',focus=true){
  close();state=null;notice=null;who=null;flagOpen=false;tiles=[];board.replaceChildren();
  document.body.classList.add('at-home');
  const id=progress.current-1,place=worlds[Math.floor(id/100)].city;
+ $('#game-version').textContent='v'+GAME_VERSION;
  $('#launch b').textContent=progress.started?'Continue':'Play';
  $('#launch small').hidden=!progress.started;
  $('#launch small').textContent=place+' · Level '+(1+id%100);

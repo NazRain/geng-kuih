@@ -34,6 +34,12 @@ body.at-home :is(header,main,.scenery),body:not(.at-home) #home{display:none}
 #launch small{display:block;font:700 clamp(.84rem,calc(var(--w)*.033),1.1rem)/1 DM,sans-serif;margin-top:4px;letter-spacing:0}
 #home-status:empty{display:none}
 #home-status:not(:empty){background:#173c33f7;color:var(--paper);border-radius:14px;padding:8px 14px}
+#game-version{
+ position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
+ padding:4px 10px;border-radius:8px;color:var(--paper);background:#14372ff2;
+ font:700 .82rem/1.35 DM,system-ui,sans-serif;letter-spacing:.025em;white-space:nowrap
+}
+#game-version:empty{display:none}
 .music-button{position:absolute;top:max(20px,env(safe-area-inset-top));right:max(2vw,18px);min-height:0;border-radius:50%;height:54px;width:54px;border-width:2.5px;padding:0 0 4px}
 .music-button svg{width:25px}
 nav [data-act=game-music]{position:relative}
@@ -49,9 +55,10 @@ nav [data-act=game-music]{position:relative}
  .choices{width:87%}
 }
 @media (max-aspect-ratio:1/1){
- #home{--w:min(79vw,46svh,468px);display:block;min-height:100svh;padding:max(16px,3svh) 0 max(26px,4.5svh);
+ #home{--w:min(79vw,46svh,468px);display:block;min-height:100svh;padding:max(16px,3svh) 0 calc(50px + env(safe-area-inset-bottom));
  background:linear-gradient(0deg,#30170652,transparent 38%),url(./art/breakfast.webp) 92% 50% / cover no-repeat #88502a}
- .welcome{position:relative;margin:auto;width:var(--w);min-height:92.5svh;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:36svh}
+ #game-version{right:max(12px,env(safe-area-inset-right));bottom:calc(9px + env(safe-area-inset-bottom))}
+ .welcome{position:relative;margin:auto;width:var(--w);min-height:calc(100svh - max(16px,3svh) - 50px - env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:36svh}
  .sign{width:100%;padding:7% 5% 6%;transform:rotate(-2.5deg);border-radius:27px;border-width:3px;box-shadow:0 4px 0 #352114,0 9px 16px #35140055,inset 0 0 0 4px var(--paper),inset 0 0 0 6px #094e44,inset 0 0 0 7px #efd694}
  .edition,.glint{display:none}
  #game-title{margin:0 auto 4%;font-size:calc(var(--w)*.168)}
