@@ -2,7 +2,7 @@
 
 ## [2.1.0] — The Living Kuih Update
 
-Target release: 25 December 2026 (publication pending; record actual deployment date when live).
+Released on 25 December 2026.
 
 - Meet Lulu, Pipi, Ondi and Kari at the start of their worlds. Revisit their stories from Worlds.
 - Kopi celebrates with the local kuih. All five friends celebrate together at Level 400. Reduced motion keeps the artwork still.
