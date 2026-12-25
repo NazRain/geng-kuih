@@ -6,19 +6,19 @@ globalThis.GENG_KUIH = [
     "image": "lulu.webp"
   },
   {
-    "name": "Kuih Lapis",
+    "name": "Pipi",
     "city": "Ipoh",
     "place": "Kopitiam",
     "image": "lapis.webp"
   },
   {
-    "name": "Onde-onde",
+    "name": "Ondi",
     "city": "Melaka",
     "place": "Rumah Baba Nyonya",
     "image": "onde.webp"
   },
   {
-    "name": "Karipap",
+    "name": "Kari",
     "city": "Penang",
     "place": "Pasar Malam",
     "image": "karipap.webp"

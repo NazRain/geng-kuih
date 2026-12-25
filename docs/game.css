@@ -388,3 +388,9 @@ dialog h2{font-size:clamp(1.82rem,4vw,2.25rem);margin:7px auto 13px;max-width:96
  .tools .aids:has([data-act=superhero][hidden]) button[data-act]{flex-direction:row;gap:9px}
  .tools .aids:has([data-act=superhero][hidden]) button .badge{position:static;margin:0}
 }
+
+/* Hollow dashes guide a stroke. Only the player's own marks show a cross. */
+.cell.hint-path:before{
+ inset:10%;opacity:1;border:clamp(2px,.43vmin,3px) dashed #814020;
+ border-radius:16%;background:#fff9e730;box-shadow:0 0 0 2px #fff9e7,inset 0 0 0 1px #fff9e7
+}
