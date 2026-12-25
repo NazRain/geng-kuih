@@ -1,14 +1,17 @@
+import {clipFor,createVictoryMotion} from './victory-motion.js';
 import {bindGestures} from './gestures.js';
-import {intro,bahulu} from './story.js';
+import {intro,bahulu,cards} from './story.js';
 import {WORLDS_UNLOCK,worldsUnlocked,standalonePractice,heroPractice,HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,strokeMark,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
 
 // Public release label. This is independent of the local save format.
-const GAME_VERSION='2.0.1';
+const GAME_VERSION='2.1.0';
 
 const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)];
 const icon=(name,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
 const artPath=key=>key.includes('.')?key:key+'.webp';
-const art=(key,cls='')=>'<img class="'+cls+'" draggable="false" src="./art/'+artPath(key)+'" alt="">';
+const art=(key,cls='',motion='')=>'<img class="'+cls+'" draggable="false" src="./art/'+artPath(key)+'" alt=""'+
+ (motion?' data-motion="'+motion+'"':'')+'>';
+const celebrant=(friend,cls='')=>friend?art(friend.art,cls,clipFor(friend)):art('yay',cls,'kopi-victory');
 const control=name=>$('[data-act="'+name+'"]');
 const board=$('#board'),modal=$('#modal'),message=$('#message');
 const key='geng-kuih:progress:v1';
@@ -59,7 +62,7 @@ function openBoard(next){
  document.body.classList.toggle('practice',state.practice);
  notice=null;flagOpen=false;hoverCell=0;
  if(state.reward&&state.level!==HERO_START)notice=
-  {pic:'super',title:'Super Kopi is back!',body:'You earned another Superhero charge. You now have '+charges(state)+(charges(state)===1?' charge.':' charges.')};
+  {pic:'super',title:'Super Kopi is back!',body:'You earned another Super Kopi charge. You now have '+charges(state)+(charges(state)===1?' charge.':' charges.')};
  document.documentElement.style.setProperty('--bg','url("./art/world-'+state.world+'.webp")');
  document.body.dataset.world=state.world;
  $('#location').innerHTML=icon('location')+(state.practice?'Kopi’s breakfast table':who.place+', '+who.city);
@@ -123,7 +126,12 @@ function drawCell(el,i,step=null){
   el.disabled=s.practice&&i!==focus;
   if(s.practice)el.tabIndex=i===(step?.tile)?0:-1;
   el.classList.toggle('trail',!!step?.trail?.includes(i));
-  if(s.seats.has(i)){img=art(who.art);tag=who.name+' seated'}
+  const path=!!s.hint?.path.includes(i)&&!s.marks.has(i)&&!s.flags.has(i)&&!s.seats.has(i);
+  el.classList.toggle('hint-path',path);
+  if(s.seats.has(i)){
+   const rescued=i===s.heroSeat;
+   img=art(rescued?'super':who.art);tag=(rescued?'Super Kopi':who.name)+' seated';
+  }
   else if(notice?.kind==='mistake'&&s.error?.i===i){img=icon('alert','alert');tag='Wrong seat'}
   else if(s.marks.has(i)){img=icon('x','xmark');tag='Excluded'}
   else if(s.flags.has(i)){el.style.setProperty('--flag',flagColours[s.flags.get(i)]);img=icon('flag');tag=flagNames[s.flags.get(i)]+' flag'}
@@ -132,7 +140,7 @@ function drawCell(el,i,step=null){
   el.classList.toggle('filled',s.seats.has(i));
   if(s.seats.has(i))el.setAttribute('aria-disabled','true');else el.removeAttribute('aria-disabled');
   if(clue)img+=icon('spark','clue-star');
-  el.setAttribute('aria-label',infoLabel(i)+'. '+tag+(clue?(s.hint?'. Hint':'. Revealed'):i===step?.double?instruction('. Double-tap or select Place'):i===focus?'. Tutorial target':''));
+  el.setAttribute('aria-label',infoLabel(i)+'. '+tag+(path?'. Hint, mark an X':'')+(clue?(s.hint?'. Hint':'. Revealed'):i===step?.double?instruction('. Double-tap or select Place'):i===focus?'. Tutorial target':''));
   const token=tag+'|'+clue+'|'+progress.pattern;
   if(el.dataset.token!==token){
    el.dataset.token=token;
@@ -161,19 +169,19 @@ function drawTools(){
  const u=control('undo');u.disabled=!canUndo(s);u.innerHTML=icon('undo')+'Undo'+(canUndo(s)?badge(1):'');
  u.title=s.practice?'Follow the highlighted step':!s.budget.undo?'Undo already used':u.disabled?'Available after a mistake':'Undo the last mistake and recover one heart';
  const h=control('hint');h.disabled=s.practice||!s.budget.hints||!!s.hint;
- h.innerHTML=icon('idea')+'Hint'+badge(s.budget.hints);h.title=s.practice?'Follow the highlighted step':'Highlight one correct seat';
+ h.innerHTML=icon('idea')+'Hint'+badge(s.budget.hints);h.title=s.practice?'Follow the highlighted step':'Show a correct seat and where to mark ×';
  const a=control('superhero');a.disabled=!canHero(s);
  a.hidden=!s.drill&&s.level<HERO_START;
  a.classList.toggle('next-action',target==='superhero');
  if(s.drill){
-  a.innerHTML=art('super')+'Superhero';
+  a.innerHTML=art('super')+'Super Kopi';
   a.title='Free practice rescue';
-  a.setAttribute('aria-label','Superhero. Free practice rescue.');
+  a.setAttribute('aria-label','Super Kopi. Free practice rescue.');
   return;
  }
- a.innerHTML=a.hidden?'':art('super')+'Superhero'+badge(charges(s));
- a.title=s.heroUsed?'Used this attempt':!charges(s)?'Earn a charge every 10 new levels':'Reveal one correct seat';
- a.setAttribute('aria-label','Superhero. '+charges(s)+' saved. '+a.title);
+ a.innerHTML=a.hidden?'':art('super')+'Super Kopi'+badge(charges(s));
+ a.title=s.heroUsed?'Used this attempt':!charges(s)?'Earn a charge every 10 new levels':'Super Kopi takes a correct seat';
+ a.setAttribute('aria-label','Super Kopi. '+charges(s)+' saved. '+a.title);
 }
 function guidance(){
  const s=state,guide=s.guide;
@@ -182,7 +190,14 @@ function guidance(){
  message.classList.toggle('note',!!s.hint||!!notice);
  if(s.hint){
   title=who.tip+' · '+s.budget.hints+' left';
-  body=s.hint.text+instruction(' Double-tap the outline or use Place.');
+  const pick=label(s.hint.i,s.n);
+  const path=s.hint.path;
+  const left=path.filter(i=>!s.marks.has(i));
+  const flagged=left.some(i=>s.flags.has(i));
+  if(path.length&&left.length===0)body='Now seat '+who.name+' at '+pick+'. '+instruction('Double-tap or use Place.');
+  else if(flagged)body=pick+' fits. A flag is only a note. Select Exclude and tap the flagged path tile to mark ×, then finish the remaining dashed tiles.';
+  else if(left.length!==path.length)body=pick+' fits. Mark × on the remaining dashed tiles.';
+  else body=s.hint.text+(path.length?'':instruction(' Double-tap the outline or use Place.'));
   pic=art('clue');actions=button('dismiss','Got it');
  }else if(notice){
   title=notice.title;body=notice.body;pic=art(notice.pic||who.art);
@@ -209,8 +224,9 @@ function draw(){
  $('#seated').textContent=s.seats.size+' of '+s.n+' seated';
  $('#meter').innerHTML=Array.from({length:s.n},(_,i)=>'<i class="'+(i<s.seats.size?'full':'')+'"></i>').join('');
  const pose=s.drill?'super':s.hint?'clue':notice?.kind==='mistake'?'oops':s.won?'yay':who.art;
+ if(!currentDialog)victoryMotion.stop();
  const mascot=$('#mascot');mascot.src='./art/'+artPath(pose);mascot.alt=pose===who.art?who.name:'Kopi';
- drawCells();drawTools();guidance();
+ drawCells();drawTools();guidance();syncPortrait();
 }
 function mistakeText(i){
  const {seats,grid,n}=state;
@@ -252,7 +268,7 @@ function restore(){
 function meetHero(){
  show('meet-hero',heroBanner()+
   heading('Meet Super Kopi!','Kajang · Level 50')+
-  '<p>Stuck on a seat? Super Kopi can find a correct spot and place a kuih for you.</p>'+
+  '<p>Stuck on a seat? Super Kopi can take a correct seat and stay there until this attempt ends.</p>'+
   '<p class="stamp">One charge unlocked · Free practice</p>'+
   stack(button('train-hero','Try a free rescue')+button('skip-drill','Go straight to Level 50','link')),false,'moment');
 }
@@ -264,7 +280,7 @@ function completeDrill(congrats){
  progress.heroTrained=true;
  persist();
  if(!congrats)return start(HERO_START,true);
- show('hero-learned','<div class="win-art">'+icon('spark')+art('yay','portrait')+art('super','portrait')+icon('spark')+'</div>'+
+ show('hero-learned','<div class="win-art">'+icon('spark')+art('super','portrait rescue-portrait')+icon('spark')+'</div>'+
   heading('Congratulations!','Super Kopi practice complete')+
   '<p>Now it’s easier to find a seat for everyone! Let’s move on to Level 50.</p>'+
   '<p class="stamp">Free rescue complete · No charge used</p>'+
@@ -282,7 +298,7 @@ function askHero(s){
  const next=HERO_START+10*s.p.heroEarned;
  const refill=next<=LIMIT?'Next charge at '+worlds[Math.floor((next-1)/100)].city+' Level '+((next-1)%100+1)+'.':'You’ve earned all the charges on this journey.';
  show('hero',art('super','portrait')+heading('Deploy Super Kopi?',count+(count===1?' charge saved':' charges saved'))+
-  '<p>Spend one charge to fill a correct seat. You can call Super Kopi <b>once per attempt</b>, even with extra charges saved.</p>'+
+  '<p>Spend one charge. Super Kopi takes a correct seat automatically and stays there for this attempt. You can call Super Kopi <b>once per attempt</b>, even with extra charges saved.</p>'+
   '<p class="stamp">'+refill+'</p>'+
   stack(button('rescue','Deploy · 1 charge')+button('close','Save for later','alt')),true,'learned');
 }
@@ -290,7 +306,7 @@ function rescue(){
  if(currentDialog!=='hero'||!canHero(state))return;
  close();const i=superhero(state);if(i===false)return;
  if(state.drill){draw();sound('hero');focusLesson();return}
- notice={pic:'super',target:i,title:'Super Kopi to the rescue!',body:who.name+' is seated at '+label(i,state.n)+'. '+charges(state)+(charges(state)===1?' charge left.':' charges left.')};
+ notice={pic:'super',target:i,title:'Super Kopi to the rescue!',body:'Super Kopi is seated at '+label(i,state.n)+'. '+charges(state)+(charges(state)===1?' charge left.':' charges left.')};
  save();draw();sound(state.won?'win':'hero');live(notice.body);if(state.won)victory();
 }
 
@@ -315,16 +331,48 @@ function allowResultClick(e,b){
  if(!window.PointerEvent)return performance.now()>=resultReadyAt;
  return pressed===b;
 }
+const victoryMotion=createVictoryMotion();
+// An animation may replace only a portrait, never a live button or modal.
+function syncPortrait(){
+ if(document.hidden)return victoryMotion.stop();
+ const play=(selector,clip)=>{
+  const img=modal.querySelector(selector);
+  if(img&&clip)return victoryMotion.play(img,clip);
+  victoryMotion.stop();
+ };
+ if(currentDialog==='victory'){
+  const portraits=modal.querySelectorAll('img[data-motion]');
+  return victoryMotion.playGroup(Array.from(portraits,portrait=>({portrait,id:portrait.dataset.motion})));
+ }
+ if(currentDialog==='learned')return play('.portrait','kopi-wave');
+ if(currentDialog==='about')return play('.pair img','kopi-wave');
+ if(currentDialog==='hero')return play('.portrait','super-kopi');
+ if(currentDialog==='meet-hero')return play('.hero-sky img','super-kopi');
+ if(currentDialog==='hero-learned')return play('.rescue-portrait','super-cheer');
+ if(['meet','book','unlock'].includes(currentDialog)){
+  const w=worlds[Math.floor((arrivingAt-1)/100)];
+  return play('.friend',w&&clipFor(w));
+ }
+ if(!currentDialog&&state&&!state.won&&(state.hint||notice?.pic==='super'||state.drill)){
+  const image=$('#message > img');
+  const portrait=image?.isConnected&&image.clientWidth?image:$('#mascot');
+  if(portrait?.isConnected&&portrait.clientWidth)return victoryMotion.play(portrait,state.hint?'kopi-hint':'super-kopi');
+ }
+ victoryMotion.stop();
+}
 function close(){
+ victoryMotion.stop();
  resultPress=null;currentDialog='';if(modal.open)modal.close();modal.replaceChildren();
 }
 function show(name,content,dismiss=true,extra=''){
+ victoryMotion.stop();
  currentDialog=name;modal.className=extra;
  resultPress=null;
  modal.innerHTML=(dismiss?button('close',icon('x')+'<span class="sr">Close</span>','close'):'')+content;
  if(!modal.open)modal.showModal();modal.scrollTop=0;
  if(onResult())resultReadyAt=performance.now()+RESULT_SETTLE_MS;
  const focus=modal.querySelector('[data-main]')||modal.querySelector('.primary')||modal.querySelector('h2');
+ syncPortrait();
  if(focus){if(focus.tagName==='H2')focus.tabIndex=-1;focus.focus({preventScroll:true})}
 }
 function heading(title,kicker=''){
@@ -341,7 +389,10 @@ function opening(){
 // Both finishing and skipping the first lesson lead to Lulu's introduction.
 const canReplayTutorial=()=>progress.journey==='meet'||progress.started;
 function launch(){
- if(progress.started)return start(progress.current,true);
+ if(progress.started){
+  if(!progress.saved&&progress.current>1&&progress.current%100===1)return meetFriend(Math.floor(progress.current/100));
+  return start(progress.current,true);
+ }
  if(progress.journey==='tutorial')return start(0,true);
  if(progress.journey==='meet')return meetLulu();
  opening();
@@ -358,16 +409,22 @@ function finishTutorial(completed=false){
   '<p>You found all four seats! Next stop, '+worlds[0].city+'. '+worlds[0].name+' is waiting for breakfast.</p>'+
   stack(button('meet-lulu','Meet '+worlds[0].name)),false,'celebration learned');
 }
-function meetLulu(context='first'){
- const w=worlds[0],fromBook=context==='book';
- const cta=fromBook?button('levels-back','Back to levels'):
-  button('start-lulu',icon('play')+(progress.saved?.level===1?'Continue Level 1':'Start Level 1'));
- show(context==='book'?'book':'meet',
-  '<div class="postcard"><span>'+icon('book')+' Kuih Collection · '+bahulu.number+'</span>'+art(w.art,'friend')+'</div>'+
-  '<div class="story-copy">'+heading('Meet '+w.name,'World 1 · '+w.city+' · '+w.place)+
-  '<p class="kuih-fact"><b>'+bahulu.food+'</b> '+bahulu.description+'</p>'+
-  '<p>'+bahulu.story(w)+'</p><p class="quote">“'+bahulu.quote+'”</p>'+cta+'</div>',
-  true,'storybook meet');
+function meetLulu(context='first'){meetFriend(0,context)}
+let arrivingAt=0;
+function meetFriend(index,context='first'){
+ if(!Number.isInteger(index)||!cards[index]||progress.cleared<index*100)return;
+ const w=worlds[index],card=cards[index],book=context==='book',arrival=context==='arrival';
+ const level=index*100+1;
+ arrivingAt=level;
+ const startLabel=(progress.saved?.level===level?'Continue ':'Start ')+(index?w.city+' ':'')+'Level 1';
+ const cta=book?button('levels-back','Back to levels'):
+  button(arrival?'next':index?'start-friend':'start-lulu',icon('play')+startLabel);
+ show(book?'book':arrival?'unlock':'meet',
+  '<div class="postcard" style="--scene:url(./art/world-'+index+'.webp)"><span>'+icon('book')+' Kuih Collection · '+card.number+'</span>'+art(w.art,'friend')+'</div>'+
+  '<div class="story-copy">'+heading('Meet '+w.name,'World '+(index+1)+' · '+w.city+' · '+w.place)+
+  '<p class="kuih-fact"><b>'+card.food+'</b> '+card.description+'</p>'+
+  '<p>'+(arrival?'Welcome to '+w.city+'! ':'')+card.story(w)+'</p><p class="quote">“'+card.quote+'”</p>'+cta+'</div>',
+  !arrival,'storybook meet');
 }
 function outOfHearts(){
  show('lost',art('oops','portrait')+heading('Out of hearts',state.practice?'Kopi’s tutorial':'Level '+levelNum())+
@@ -377,29 +434,27 @@ function outOfHearts(){
 function victory(){
  const s=state,crossed=levelNum()===100;
  if(s.level===LIMIT)return finale();
- if(s.level===WORLDS_UNLOCK&&s.firstClear){
-  show('victory',art('journey','travel-art')+heading('Worlds unlocked!','Kajang · Level 25 complete')+
-   '<p>We’re heading further afield! Finish Kajang to visit Ipoh, our next breakfast stop.</p>'+
-   '<p>Choose <b>Worlds</b> on the main menu to revisit earlier levels whenever you like.</p>'+
-   stack(button('next','Play Level 26')+button('see-worlds',icon('map')+' Explore Worlds','alt')+button('home','Main menu','link')),false,'moment');
-  return;
- }
- const next=crossed?'Meet '+worlds[s.world+1].name:'Play Level '+(levelNum()+1);
+ const discover=s.level===WORLDS_UNLOCK&&s.firstClear;
+ const next=discover?'Discover Worlds':crossed?'Meet '+worlds[s.world+1].name:'Play Level '+(levelNum()+1);
  const caption=crossed?'Congratulations! You’ve cleared all 100 levels in '+who.city+'. Next stop, '+worlds[s.world+1].city+'!':'Every seat is filled.';
- show('victory','<div class="win-art">'+icon('spark')+art('yay','portrait')+art(who.art,'portrait')+icon('spark')+'</div>'+
+ const action=discover?'discover-worlds':crossed?'unlock':'next';
+ show('victory','<div class="win-art">'+icon('spark')+celebrant(null,'portrait')+celebrant(who,'portrait winner')+icon('spark')+'</div>'+
  heading('Kopi’s on me, boss!',who.city+' · Level '+levelNum()+' complete')+
- '<p>'+caption+'</p>'+stack(button(crossed?'unlock':'next',next)+button('replay','Play again','link')+button('home','Main menu','link')),false,'celebration');
+ '<p>'+caption+'</p>'+stack(button(action,next)+(discover?'':button('replay','Play again','link')+button('home','Main menu','link'))),false,'celebration');
+}
+function discoverWorlds(){
+ if(currentDialog!=='victory'||state.level!==WORLDS_UNLOCK||!state.firstClear)return;
+ show('unlock',art('journey','travel-art')+heading('Worlds unlocked!','Kajang · A new route')+
+  '<p>We’re going further! Finish Kajang to visit Ipoh, our next breakfast stop.</p>'+
+  '<p>Choose <b>Worlds</b> on the main menu to revisit earlier levels whenever you like.</p>'+
+  stack(button('next','Play Level 26')+button('see-worlds',icon('map')+' Explore Worlds','alt')+button('replay','Play again','link')+button('home','Main menu','link')),false,'moment');
 }
 function unlock(){
- const w=worlds[state.world+1];
- show('unlock','<div class="destination" style="--photo:url(./art/world-'+(state.world+1)+'.webp)">'+art(w.art)+'</div>'+
-  heading('Welcome to '+w.city+'!','World '+(state.world+2)+' unlocked')+
-  '<p>Congratulations on finishing '+who.city+'! '+w.name+' is waiting at '+w.place+'.</p>'+
-  stack(button('next','Play '+w.city+' Level 1')+button('home','Main menu','link')),false,'arrival');
+ if(currentDialog==='victory'&&state.won&&levelNum()===100&&state.level!==LIMIT)meetFriend(state.world+1,'arrival');
 }
 function finale(){
- const crew=[worlds[0].art,worlds[1].art,'yay',worlds[2].art,worlds[3].art];
- show('victory','<div class="group-photo" role="img" aria-label="Kopi celebrates with '+worlds.map(w=>w.name).join(', ')+'">'+crew.map(k=>art(k)).join('')+'</div>'+
+ const crew=[worlds[0],worlds[1],null,worlds[2],worlds[3]];
+ show('victory','<div class="group-photo" role="img" aria-label="Kopi celebrates with '+worlds.map(w=>w.name).join(', ')+'">'+crew.map(friend=>celebrant(friend,friend===who?'winner':'')).join('')+'</div>'+
   heading('Congratulations!','All four worlds complete · 400 / 400')+
   '<p>From Kajang to Penang, you found a seat for everyone. You’ve reached the last level, but our journey is just beginning.</p>'+
   '<p class="tagline">Ready for our next adventure?</p>'+
@@ -449,13 +504,13 @@ function showLevels(index,page){
   const j=i+offset,num=index*100+j,locked=j>cleared+1;
   html+='<button data-level="'+num+'" class="'+(j<=cleared?'cleared':locked?'locked':'next')+'" aria-label="Level '+j+(locked?' locked':j<=cleared?' completed':' available')+'" '+(locked?'disabled':'')+'>'+j+(locked?icon('lock'):j<=cleared?icon('check'):'')+'</button>';
  }
- const story=index===0&&progress.collection.includes(bahulu.id)?
+ const story=progress.collection.includes(cards[index].id)?
   button('read-story',art(w.art)+w.name+'’s story','link story-link'):'';
  show('levels',html+'</div><div class="level-links">'+button('worlds',icon('map')+' All worlds','link')+story+'</div>',true,'levelbox');
 }
 function enterChosen(level){
  if(!canBrowseWorlds())return;
- if(level===1)return meetLulu();
+ if(level%100===1)return meetFriend(Math.floor(level/100));
  start(level,progress.current===level);
 }
 function confirmStart(level){
@@ -465,17 +520,17 @@ function confirmStart(level){
  show('confirm',heading('Change level?')+'<p>Your current board will clear. Completed levels and rewards stay saved.</p>'+stack('<button class="primary" data-go="'+level+'">Continue</button>'+button('levels-back','Cancel','link')));
 }
 function returnFromDialog(){
- if(currentDialog==='victory')return;
+ if(onResult())return;
  if(currentDialog==='learned')return meetLulu();
  if(currentDialog==='meet-hero'||currentDialog==='hero-learned')return;
  if(currentDialog==='future')return showWorlds();
- if(currentDialog==='hero'){close();if(state.drill)focusLesson();else control('superhero').focus({preventScroll:true});return}
+ if(currentDialog==='hero'){close();syncPortrait();if(state.drill)focusLesson();else control('superhero').focus({preventScroll:true});return}
  if(currentDialog==='book'||currentDialog==='confirm'){showLevels(worldPage.index,worldPage.page);return}
  if(currentDialog==='warning'){options('erase');return}
  if(currentDialog==='guide'){endGuide();return}
  if(!state){close();return}
  if(currentDialog==='options'||currentDialog==='restart'){pause();return}
- if(state.won)victory();else if(!state.lives)outOfHearts();else {close();if(state.drill)focusLesson()}
+ if(state.won)victory();else if(!state.lives)outOfHearts();else {close();if(state.drill)focusLesson();syncPortrait()}
 }
 function selectMode(mode){
  if(state.won||!state.lives||(state.practice&&lesson(state)?.action!==mode))return;
@@ -497,7 +552,8 @@ function act(a){
  case 'begin-tutorial':start(0,true);break;
  case 'meet-lulu':if(currentDialog==='learned')meetLulu();break;
  case 'start-lulu':start(1,progress.saved?.level===1);break;
- case 'read-story':meetLulu('book');break;
+ case 'start-friend':if(currentDialog==='meet')start(arrivingAt,progress.saved?.level===arrivingAt);break;
+ case 'read-story':if(currentDialog==='levels')meetFriend(worldPage.index,'book');break;
  case 'levels-back':showLevels(worldPage.index,worldPage.page);break;
  case 'home':save();home();break;
  case 'about':if(!s)about();break;
@@ -534,9 +590,10 @@ function act(a){
  case 'worlds':showWorlds();break;
  case 'future':if(canBrowseWorlds())showFuture();break;
  case 'see-worlds':if(s?.won&&worldsUnlocked(progress)){save();home('',false);showWorlds()}break;
- case 'restart':show('restart',heading('Start over?')+'<p>Clear the board and start with three hearts, three hints and one Undo.'+(s.practice?'':' Spent Superhero charges stay spent.')+'</p>'+stack(button('retry',s.practice?'Restart tutorial':'Restart level')+button('pause','Cancel','link')));break;
+ case 'restart':show('restart',heading('Start over?')+'<p>Clear the board and start with three hearts, three hints and one Undo.'+(s.practice?'':' Spent Super Kopi charges stay spent.')+'</p>'+stack(button('retry',s.practice?'Restart tutorial':'Restart level')+button('pause','Cancel','link')));break;
  case 'replay':if(s.level===1){home('',false);meetLulu()}else start(s.level);break;
  case 'retry':if(s.drill)openBoard(heroPractice(progress));else if(s.standalone)openBoard(standalonePractice(progress));else start(s.level);break;
+ case 'discover-worlds':discoverWorlds();break;
  case 'unlock':unlock();break;
  case 'next':start(s.level+1);break;
  }
@@ -631,7 +688,10 @@ function syncMusic(){
   }
  });
 }
-document.addEventListener('visibilitychange',syncMusic);
+document.addEventListener('visibilitychange',()=>{syncMusic();syncPortrait()});
+// Release transient media when leaving, including pages entering the back-forward cache.
+window.addEventListener('pagehide',()=>{track.pause();victoryMotion.stop()});
+window.addEventListener('pageshow',e=>{if(e.persisted){syncMusic();syncPortrait()}});
 function home(announcement='',focus=true){
  close();state=null;notice=null;who=null;flagOpen=false;tiles=[];board.replaceChildren();message.replaceChildren();
  document.body.classList.add('at-home');document.body.classList.remove('practice');
@@ -674,7 +734,7 @@ function options(focus){
 }
 function warnErase(failed=false){
  show('warning',icon('alert')+heading('Clear all save data?')+
-  '<p>This permanently deletes all Geng Kuih data in this browser, including the current board, completed levels, unlocked characters, Superhero charges and settings.</p>'+
+  '<p>This permanently deletes all Geng Kuih data in this browser, including the current board, completed levels, unlocked characters, Super Kopi charges and settings.</p>'+
   '<p><b>You’ll start again from zero with Kopi’s story, the tutorial and World 1, Level 1. This cannot be undone.</b></p>'+
   (failed?'<p role="alert">Your browser blocked the deletion. Your progress has been kept.</p>':'')+
   stack('<button class="alt" data-act="keep" data-main>Cancel</button>'+button('erase-confirm','Clear all save data','primary danger')),true,'warning');
@@ -699,7 +759,7 @@ const pages=[
  ['exclude','Rule out neighbours','After placing Kopi, <b>Exclude</b> turns on. Drag down the three tiles beside Kopi to mark ×. Start on an × to erase a line. A single tap toggles one mark. Dragging leaves flags and characters alone.'],
  ['flag','Flag a possibility','Only the bottom tile in the third column is still free. Choose <b>Flag</b>, pick a colour and tap the tile. Flags are notes. Tap with the same colour to remove one.'],
  ['wrong','Recover a heart','In a normal level, a red alert marks a mistake. Here the seat touches Kopi diagonally. Each wrong placement costs one of your three hearts. <b>Undo</b> restores the last lost heart once per attempt.'],
- ['hint','Ask Kopi for a hint','<b>Hint</b> outlines a correct seat without filling it. Here it confirms the blue flag. Select <b>Place</b> and tap that tile. Every retry or restart restores all three hints and Undo.'],
+ ['hint','Ask Kopi for a hint','<b>Hint</b> outlines a correct seat without filling it. Here the tutorial confirms the blue flag. Select <b>Place</b> and tap that tile. In campaign levels, mark × on the dashed hint path when shown. Every retry or restart restores all three hints and Undo.'],
  ['finish','Finish the table','After seating Kopi on blue and pink, one spot is left. Look for the empty row and column. They meet on the <b>second tile in the top row</b>. Place Kopi there to finish the tutorial.']
 ];
 let page=0,showingRules=false;
@@ -717,8 +777,8 @@ function guide(index,rules=false){
    '<p><b>Exclude.</b> Tap to toggle ×. Hold and drag from an empty tile to mark a line, or start on × to erase. Dragging skips flags and characters.</p>'+
    '<p><b>Flag</b> marks a possible seat. Choose a colour, then tap the same flag again to remove it.</p>'+
    '<p><b>Double-click or double-tap</b> a tile to seat a character, even on an × or a flag. You can also select <b>Place</b> and tap once. A mistake costs one heart. <b>Undo</b> restores the last lost heart once per attempt.</p>'+
-   '<p><b>Hint</b> highlights a correct seat. Restarts and retries give you three hints, three hearts and one Undo.</p>'+
-   '<p><b>Superhero</b> arrives with one charge at Kajang Level 50. The guided rescue is free. Confirm a real rescue or save it for later. Get another charge every ten new levels from Level 60. Charges stack across worlds. Use one per attempt to fill a seat. Restarting won’t refund a charge.</p>'+
+   '<p><b>Hint</b> highlights a correct seat with a star. Drag along the dashed tiles to mark × where no one can sit. Restarts and retries give you three hints, three hearts and one Undo.</p>'+
+   '<p><b>Super Kopi</b> arrives with one charge at Kajang Level 50. The guided rescue is free. Confirm a real rescue or save it for later. Get another charge every ten new levels from Level 60. Charges stack across worlds. Super Kopi automatically takes one correct seat and stays there for the attempt. Restarting won’t refund a charge.</p>'+
    '<h3>Keyboard shortcuts</h3><p><kbd>← ↑ ↓ →</kbd> Move &nbsp; <kbd>Space</kbd> Select &nbsp; <kbd>Esc</kbd> Pause</p>'+
    '<p><kbd>X</kbd> Exclude &nbsp; <kbd>F</kbd> Flag &nbsp; <kbd>P</kbd> Place</p>'+
   '</div>'+button('end-guide','Done'):

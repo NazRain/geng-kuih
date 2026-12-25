@@ -1,12 +1,15 @@
 # Geng Kuih changelog
 
-*Malaysian Food Adventure · Susun Kuih, Jangan Kacau!*
+## [2.1.0] — The Living Kuih Update
 
-Version 2.0.0 is the first stable release. Earlier builds were private previews. Dates use Malaysia time (UTC+8). The short IDs identify the original Site source history. A new GitHub repository will have its own commit IDs. The first two builds had no in-game version label.
+Released on 25 December 2026.
 
-## [Unreleased]
-
-Record changes for the next version here.
+- Meet Lulu, Pipi, Ondi and Kari at the start of their worlds. Revisit their stories from Worlds.
+- Kopi celebrates with the local kuih. All five friends celebrate together at Level 400. Reduced motion keeps the artwork still.
+- The Level 25 victory and Worlds introduction appear in sequence.
+- Hints help rule out seats. A confirmed Super Kopi rescue fills a correct seat immediately.
+- Free practice ends with one cheering Super Kopi. The button, guidance and screen-reader labels use the same name.
+- The existing 400 puzzles, save format and victory tap protection carry over.
 
 ## [2.0.1] - 2026-12-18
 

@@ -1,7 +1,7 @@
 import {layouts} from './layouts.js';
 
 import './characters.js';
-import {bahulu} from './story.js';
+import {collectionFor} from './story.js';
 
 export const LIMIT=layouts.length;
 export const WORLDS_UNLOCK=25;
@@ -132,7 +132,7 @@ export function readProgress(text,seed){
   }
   p.journey=p.started?'playing':['tutorial','meet'].includes(d.journey)?d.journey:'intro';
   if(p.journey==='tutorial'&&d.practiceSave?.level===0)p.practiceSave=d.practiceSave;
-  if(p.started||p.journey==='meet')p.collection=[bahulu.id];
+  p.collection=collectionFor(p);
  }catch{}
  return p;
 }
@@ -141,7 +141,7 @@ function makeBoard(p,level,grid){
  if(check.state!=='valid')throw Error('Invalid level');
  return {p,level,practice,budget:{hints:3,undo:true},grid,n:Math.sqrt(grid.length),solution:check.solution,
   world:practice?0:Math.floor((level-1)/100),seats:new Set(),marks:new Set(),flags:new Map(),
-  lives:3,error:null,mode:'exclude',hint:null,heroUsed:false,won:false,firstClear:false,reward:false,guide:practice?1:0};
+  lives:3,error:null,mode:'exclude',hint:null,heroUsed:false,heroSeat:null,won:false,firstClear:false,reward:false,guide:practice?1:0};
 }
 // The six guided actions are the sole source for input permissions and prompts.
 const neighbours=[2,6,10];
@@ -157,7 +157,7 @@ export function lesson(s){
  if(!s.practice||s.won)return null;
  if(s.drill)return s.heroUsed?
   {action:'finish-drill',text:'Super Kopi found <strong>'+label(s.revealed,s.n)+'</strong> and filled it for you. Your charge is safe.'}:
-  {action:'superhero',text:'Choose the highlighted <strong>Superhero</strong> button, then confirm the free rescue.'};
+  {action:'superhero',text:'Choose the highlighted <strong>Super Kopi</strong> button, then confirm the free rescue.'};
  const step=lessons[s.guide-1];
  if(s.mode!==step.mode)return {action:step.mode,double:step.mode==='place'?step.tile:undefined,text:step.ask};
  if(!step.path)return {tile:step.tile,text:step.tap};
@@ -208,7 +208,7 @@ export function attempt(p,level,original=false){
   p.heroEarned=earned;s.reward=true;
  }
  p.current=level;p.started=true;p.saved=null;p.practiceSave=null;
- p.journey='playing';p.collection=[bahulu.id];
+ p.journey='playing';p.collection=collectionFor(p);
  return s;
 }
 export function charges(s){return s.p.heroEarned-s.p.spent}
@@ -236,9 +236,48 @@ function help(s){
  if(s.marks.has(pick))reason='Check the × on '+label(pick,n)+'. '+reason;
  return {i:pick,text:reason};
 }
+// Find one straight, safe stroke. An outlined correct seat excludes its line
+// even before the player places it. Never treat player notes as proof.
+function exclusionPath(s,pick){
+ const {n,grid,seats,marks,flags}=s;
+ let best={path:[],rule:''};
+ function consider(line,rule){
+  let run=[];
+  for(const i of line){
+   if(i===pick||seats.has(i)||marks.has(i)||flags.has(i)){run=[];continue}
+   run.push(i);
+   if(run.length>best.path.length)best={path:[...run],rule};
+  }
+ }
+ const indexes=Array.from(grid.keys());
+ for(const anchor of [pick,...seats]){
+  const row=Math.floor(anchor/n),col=anchor%n,at=label(anchor,n);
+  consider(indexes.slice(row*n,row*n+n),'One seat in row '+(row+1)+'.');
+  consider(indexes.filter(i=>i%n===col),'One seat in column '+at[0]+'.');
+  // Region and diagonal exclusions may be disjoint. Never drag across a gap.
+  if(!best.path.length)for(const i of indexes){
+   if(grid[i]===grid[anchor])consider([i],'Same colour as '+at+'.');
+   else if(Math.abs(i%n-col)===1&&Math.abs(Math.floor(i/n)-row)===1)
+    consider([i],'It touches '+at+' diagonally.');
+   if(best.path.length)break;
+  }
+ }
+ return best;
+}
+function guidedHint(s){
+ const seat=help(s);
+ if(!seat)return null;
+ const {path,rule}=exclusionPath(s,seat.i);
+ if(!path.length)return {...seat,path};
+ const target=label(seat.i,s.n),from=label(path[0],s.n),to=label(path.at(-1),s.n);
+ const text=(s.marks.has(seat.i)?'Check the × on '+target+'. ':target+' fits. ')+rule+' '+
+   (path.length===1?'Mark × on '+from+'.':'Drag '+from+' to '+to+' to mark ×.');
+ return {...seat,text,path};
+}
 export function hint(s){
  if(s.practice||s.won||!s.lives||!s.budget.hints||s.hint)return false;
- s.hint=help(s);if(!s.hint)return false;
+ s.hint=guidedHint(s);if(!s.hint)return false;
+ if(s.hint.path.length)s.mode='exclude';
  s.budget.hints--;return true;
 }
 export function undo(s){
@@ -256,7 +295,7 @@ function seat(s,i){
   s.won=true;s.guide=0;
   if(s.practice)return;
   if(s.p.cleared+1===s.level){
-   s.firstClear=true;s.p.cleared=s.level;s.p.current=Math.min(s.level+1,LIMIT);
+   s.firstClear=true;s.p.cleared=s.level;s.p.collection=collectionFor(s.p);s.p.current=Math.min(s.level+1,LIMIT);
   }
  }
 }
@@ -264,7 +303,7 @@ export function superhero(s){
  if(!canHero(s))return false;
  const i=(s.hint||help(s))?.i;
  if(i===undefined)return false;
- s.heroUsed=true;
+ s.heroUsed=true;s.heroSeat=i;
  if(s.drill){s.revealed=i;s.guide=2}
  else s.p.spent++;
  seat(s,i);return i;
@@ -314,7 +353,7 @@ export function checkpoint(s){
  if(s.standalone||(s.practice&&s.p.journey!=='tutorial'))return;
  const target=s.practice?'practiceSave':'saved';
  s.p[target]=s.won||!lives?null:{level,lives,...(s.original?{original:true}:{}),seats:[...seats],marks:[...marks],flags:[...flags],
-  error:error&&{...error},mode,hint:!!hint,heroUsed,budget:{...budget},guide};
+  error:error&&{...error},mode,hint:!!hint,heroUsed,...(s.heroSeat!==null?{heroSeat:s.heroSeat}:{}),budget:{...budget},guide};
 }
 export function resume(p){
  const d=p.saved;
@@ -342,6 +381,8 @@ function hydrate(s,d){
  s.budget={hints:d.budget.hints,undo:d.budget.undo};
  s.error=e&&{i:e.i,mark:e.mark,flag:e.flag};
  s.lives=d.lives;s.guide=d.guide;s.mode=d.mode;s.heroUsed=d.heroUsed;
- if(d.hint)s.hint=help(s);
+ // Older snapshots have no heroSeat. Preserve their balance and all seats.
+ if(s.heroUsed&&s.level>=HERO_START&&s.seats.has(d.heroSeat))s.heroSeat=d.heroSeat;
+ if(d.hint)s.hint=guidedHint(s);
  return s;
 }

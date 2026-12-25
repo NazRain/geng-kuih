@@ -173,8 +173,9 @@ kbd{border:1px solid #b69769;border-bottom-width:2px;border-radius:6px;padding:2
 .level-links{display:flex;align-items:center;justify-content:space-evenly;gap:4px;flex-wrap:wrap}
 .level-links img{width:33px;height:33px}
 .celebration .win-art{gap:2%}
-.celebration .win-art img{width:35%;min-width:0}
+.celebration .win-art img{width:35%;min-width:0;aspect-ratio:1;object-fit:contain}
 .celebration .win-art svg{width:10%}
+.celebration .win-art .rescue-portrait{width:min(49%,185px,22svh);margin-inline:0}
 .celebration .win-art img+img{margin-left:-4%;transform:rotate(6deg)}
 
 /* A painted travel scene for the opening and a collectible postcard for each friend. */
@@ -188,7 +189,7 @@ dialog.storybook{width:min(546px,calc(100vw - 24px));padding:0;overscroll-behavi
 .story-copy .primary{min-width:68%;min-height:49px;margin-top:7px;font:700 1.15rem var(--font)}
 .opening .story-copy p:last-of-type{color:var(--teal);font-weight:700;text-wrap:balance}
 .postcard{
- position:relative;background:linear-gradient(#2e1c1322,transparent 62%,#3b1e104d),url(./art/world-0.webp) 55% 50% / cover;
+ position:relative;background:linear-gradient(#2e1c1322,transparent 62%,#3b1e104d),var(--scene,url(./art/world-0.webp)) 55% 50% / cover;
  isolation:isolate;aspect-ratio:2.35;margin-bottom:20px;max-height:29svh
 }
 .postcard span{
