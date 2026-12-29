@@ -1,5 +1,52 @@
 # Geng Kuih changelog
 
+## [2.2.0] — Belanja Kopi
+
+Released on 29 December 2026.
+
+- Move an unfinished puzzle between devices with a JSON file or a copyable backup code in Options. If the clipboard is unavailable, select and copy the code manually.
+- Compare the current save with the backup before restoring. Cancel keeps your current game. Invalid files and incomplete codes leave it untouched.
+- Returning players see What’s New once. Reopen it alongside Privacy & saves under About & support.
+- Share a link to the game, report a bug or suggest an idea. Browser icons and a new link preview feature the Geng Kuih cast.
+- Support development through optional Ko-fi or DuitNow tips. All 400 puzzles and all gameplay rewards remain free.
+- Kept existing progress, puzzle layouts, gesture controls and victory screens.
+
+## [2.2.0-preview.4] — Belanja Kopi
+
+Private preview · 29 December 2026
+
+- Added Download save and Upload save under Options on the main menu and the pause screen.
+- Added a comparison of current and incoming progress before replacing a save. Warn when the backup has fewer cleared levels.
+- Check the backup format, puzzle state, unlocks and resources before restoring. Keep test files separate from player files.
+- Restoring returns to the main menu. Other tabs on the same site return to the menu when their copy changes.
+- Kept all 400 puzzles, the existing browser save key and the support and sharing options.
+
+## [2.2.0-preview.3] — Belanja Kopi
+
+Private preview · 29 December 2026
+
+- Added the Geng Kuih logo for browser tabs and home screen bookmarks.
+- Prepared a wide link preview featuring Kopi, Lulu, Pipi, Ondi and Kari.
+- Added Feedback to About & support with separate GitHub drafts for bugs and suggestions.
+- Kept existing Share game, Ko-fi and DuitNow destinations, all 400 puzzles and the player save format.
+
+## [2.2.0-preview.2] — Belanja Kopi
+
+Private preview · 28 December 2026
+
+- Connected the optional Ko-fi link to NazRain’s public profile.
+- Added an on-demand AEON Bank DuitNow QR with Save QR image and a return to About & support.
+- Preserved game sharing, all 400 free puzzles and existing browser saves.
+
+## [2.2.0-preview.1] — Belanja Kopi
+
+Private preview · 27 December 2026
+
+- Added an optional support section in About and credited NazRain alongside the existing ChatGPT credits.
+- Added Share game with a copy or manual link fallback. Only the public game address is shared.
+- Prepared the optional Belanja Kopi link. Tipping stays off until a verified destination is configured.
+- Preserved all 400 boards, controls, saves and rewards.
+
 ## [2.1.0] — The Living Kuih Update
 
 Released on 25 December 2026.

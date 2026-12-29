@@ -1,10 +1,12 @@
 import {clipFor,createVictoryMotion} from './victory-motion.js';
 import {bindGestures} from './gestures.js';
+import {tipPage,shareGame,feedbackURL} from './support.js';
+import {BackupError,makeBackup,readBackup,makeBackupCode,readBackupCode} from './backup.js';
 import {intro,bahulu,cards} from './story.js';
 import {WORLDS_UNLOCK,worldsUnlocked,standalonePractice,heroPractice,HERO_START,lesson,lessons,LIMIT,worlds,practice,companion,label,colours,palette,flagNames,flagColours,readProgress,attempt,resume,checkpoint,move,strokeMark,charges,canUndo,canHero,undo,hint,superhero} from './engine.js';
 
 // Public release label. This is independent of the local save format.
-const GAME_VERSION='2.1.0';
+const GAME_VERSION='2.2.0';
 
 const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)];
 const icon=(name,cls='')=>'<svg class="'+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -15,7 +17,11 @@ const celebrant=(friend,cls='')=>friend?art(friend.art,cls,clipFor(friend)):art(
 const control=name=>$('[data-act="'+name+'"]');
 const board=$('#board'),modal=$('#modal'),message=$('#message');
 const key='geng-kuih:progress:v1';
-let raw=null,storageOK=true;
+const newsKey=key+':news';
+function markNewsSeen(){
+ try{localStorage.setItem(newsKey,GAME_VERSION)}catch{}
+}
+let raw=null,storageOK=true,pendingRestore=null;
 try{raw=localStorage.getItem(key)}catch{storageOK=false}
 const newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 let progress=readProgress(raw,newSeed());
@@ -28,7 +34,9 @@ function save(){
 function persist(){
  try{
   const data=JSON.stringify(progress);
-  localStorage.setItem(key,data);raw=data;storageOK=true;
+  localStorage.setItem(key,data);
+  if(raw===null)markNewsSeen();
+  raw=data;storageOK=true;
  }catch{storageOK=false}
 }
 function sound(type){
@@ -362,10 +370,12 @@ function syncPortrait(){
 }
 function close(){
  victoryMotion.stop();
+ pendingRestore=null;
  resultPress=null;currentDialog='';if(modal.open)modal.close();modal.replaceChildren();
 }
 function show(name,content,dismiss=true,extra=''){
  victoryMotion.stop();
+ pendingRestore=null;
  currentDialog=name;modal.className=extra;
  resultPress=null;
  modal.innerHTML=(dismiss?button('close',icon('x')+'<span class="sr">Close</span>','close'):'')+content;
@@ -521,12 +531,25 @@ function confirmStart(level){
 }
 function returnFromDialog(){
  if(onResult())return;
+ if(currentDialog==='local-qr'||currentDialog==='feedback'){
+  const trigger=currentDialog;
+  about();
+  modal.scrollTop=aboutScroll;
+  control(trigger).focus();
+  return;
+ }
  if(currentDialog==='learned')return meetLulu();
  if(currentDialog==='meet-hero'||currentDialog==='hero-learned')return;
  if(currentDialog==='future')return showWorlds();
  if(currentDialog==='hero'){close();syncPortrait();if(state.drill)focusLesson();else control('superhero').focus({preventScroll:true});return}
  if(currentDialog==='book'||currentDialog==='confirm'){showLevels(worldPage.index,worldPage.page);return}
  if(currentDialog==='warning'){options('erase');return}
+ if(currentDialog==='backup-code'){options('backup-code');return}
+ if(currentDialog==='restore-save'){
+  if(pendingRestore?.source==='code')return backupCodes();
+  options('upload-save');return
+ }
+ if(currentDialog==='news'){close();control('launch').focus({preventScroll:true});return}
  if(currentDialog==='guide'){endGuide();return}
  if(!state){close();return}
  if(currentDialog==='options'||currentDialog==='restart'){pause();return}
@@ -557,7 +580,16 @@ function act(a){
  case 'levels-back':showLevels(worldPage.index,worldPage.page);break;
  case 'home':save();home();break;
  case 'about':if(!s)about();break;
+ case 'local-qr':if(!s&&currentDialog==='about')localQR();break;
+ case 'feedback':if(!s&&currentDialog==='about')feedback();break;
+ case 'share-game':if(currentDialog==='about')shareFromAbout();break;
  case 'options':options();break;
+ case 'download-save':if(currentDialog==='options')downloadSave();return;
+ case 'upload-save':if(currentDialog==='options')$('#backup-file').click();return;
+ case 'backup-code':if(currentDialog==='options')backupCodes();return;
+ case 'copy-code':if(currentDialog==='backup-code')copyBackupCode();return;
+ case 'check-code':if(currentDialog==='backup-code')checkBackupCode();return;
+ case 'restore-save':if(currentDialog==='restore-save')confirmRestore();return;
  case 'back-options':if(s)pause();else close();break;
  case 'erase':warnErase();break;
  case 'erase-confirm':if(currentDialog==='warning')clearSave();return;
@@ -712,25 +744,218 @@ function home(announcement='',focus=true){
  if(focus)control('launch').focus({preventScroll:true});
  syncMusic();
 }
+async function shareFromAbout(){
+ const share=control('share-game'),status=$('#share-status');
+ if(share.disabled)return;
+ share.disabled=true;
+ status.textContent='';
+ try{status.textContent=await shareGame(window.navigator)}
+ finally{share.disabled=false}
+}
+let aboutScroll=0;
+function feedback(){
+ aboutScroll=modal.scrollTop;
+ show('feedback',art('lapis','feedback-friend')+
+  heading('Feedback &amp; bugs','Geng Kuih · v'+GAME_VERSION)+
+  '<p>Found a problem or have an idea? Open a draft on GitHub and sign in to post.</p>'+
+  '<div class="feedback-actions">'+
+  '<a id="report-bug" target="_blank" rel="noopener noreferrer">'+icon('chat')+'Report a bug<span class="sr"> on GitHub (new tab)</span></a>'+
+  '<a id="suggest-idea" target="_blank" rel="noopener noreferrer">'+icon('idea')+'Suggest an idea<span class="sr"> on GitHub (new tab)</span></a></div>'+
+  '<p class="small"><b>Posts are public.</b> Leave out personal and payment details, save files and backup codes.</p>'+
+  button('close','Back to About','link'),true,'feedback');
+ $('#report-bug').href=feedbackURL('bug',GAME_VERSION);
+ $('#suggest-idea').href=feedbackURL('idea',GAME_VERSION);
+}
+function localQR(){
+ aboutScroll=modal.scrollTop;
+ const file='./art/duitnow.png';
+ show('local-qr',heading('DuitNow QR','AEON Bank · MYR')+
+  '<div class="qr-layout">'+
+  '<img id="local-code" width="704" height="772" src="'+file+'" alt="AEON Bank DuitNow receiving QR for Nazrin">'+
+  '<div class="qr-copy"><p>Scan with your bank or e-wallet. Check the name and amount before paying.</p>'+
+  '<p class="small">On one phone? Import the saved QR if your app allows it.</p>'+
+  '<a class="save-qr" href="'+file+'" download="Geng-Kuih-DuitNow.png">'+icon('save')+'Save QR image</a>'+
+  '<p class="qr-error" hidden role="alert">Couldn’t load the QR. Go back to support and try again.</p>'+
+  button('close','Back to support','link')+'</div></div>',true,'local-qr');
+ const code=$('#local-code');
+ code.onerror=()=>{
+  if(currentDialog!=='local-qr'||code!==$('#local-code'))return;
+  code.hidden=true;
+  $('.save-qr').hidden=true;
+  $('.qr-error').hidden=false;
+ };
+ if(code.complete&&!code.naturalWidth)code.onerror();
+}
+function newsItems(){
+ return '<ul class="release-notes">'+
+  '<li>'+icon('save')+'<span><b>Take your puzzle with you.</b> In Options, save a file or copy a backup code. Restore it on another device to keep playing.</span></li>'+
+  '<li>'+icon('chat')+'<span><b>Invite a friend.</b> Open About &amp; support to share the game, report a bug or suggest an idea.</span></li>'+
+  '<li>'+icon('heart')+'<span><b>All 400 puzzles stay free.</b> Tips in About &amp; support are always optional.</span></li></ul>';
+}
+function announceUpdate(){
+ // The notice belongs to this browser, never to an exported player save.
+ if(raw===null||key.includes(':dev:'))return;
+ try{if(localStorage.getItem(newsKey)===GAME_VERSION)return}catch{return}
+ markNewsSeen();
+ if(!progress.started)return;
+ show('news',art('yay','news-kopi')+heading('What’s new?','Geng Kuih · v'+GAME_VERSION)+
+  newsItems()+stack(button('close','Got it!')),true,'news');
+}
 function about(){
+ const tip=tipPage();
  show('about','<div class="pair">'+art('kopi')+art('lulu')+'</div>'+
   heading('About Geng Kuih','Malaysian Food Adventure · v'+GAME_VERSION)+
-  '<p>Join Kopi on a breakfast trip through Malaysia. Find a seat for every kuih across four neighbourhoods and 400 puzzles.</p>'+
-  '<div class="copy"><h3>Credits</h3>'+
-  '<p><b class="byline">Created with ChatGPT by OpenAI.</b> ChatGPT generated the code, illustrations, story text, music and sound effects. The creator shaped the concept, directed the work and playtested the game.</p>'+
-  '<p>Typefaces by the Fraunces, DM Sans and Caveat project authors, under the SIL Open Font License.</p></div>'+
-  '<div class="copy"><h3>Disclaimer</h3>'+
-  '<p>This independent game is not affiliated with or endorsed by OpenAI. The characters and stories are fictional, inspired by Malaysian food and places.</p>'+
-  '<p>Progress is saved in this browser when available. Clearing site data can erase it.</p></div>'+
+  '<p>Join Kopi for breakfast in Kajang, Ipoh, Melaka and Penang. Find a seat for every kuih in 400 puzzles.</p>'+
+  '<p class="creator">A Malaysian game by <b>NazRain</b></p>'+
+  '<section class="support" aria-labelledby="support-title"><h3 id="support-title">Support Geng Kuih</h3>'+
+  '<p>Belanja Kopi? Your tips help me make more Malaysian games.</p>'+
+  '<div class="support-actions">'+
+   (tip?'<a id="tip-link" target="_blank" rel="noopener noreferrer" aria-label="Support on Ko-fi (opens in a new tab)">'+icon('heart')+'Ko-fi</a>':'')+
+   button('local-qr',icon('qr')+'DuitNow QR','alt')+'</div>'+
+  '<p id="tip-note">Tips are optional. All 400 puzzles are free.</p></section>'+
+  '<div class="about-links">'+button('share-game',icon('share')+'Share game','link')+
+  button('feedback',icon('chat')+'Feedback','link')+'</div>'+
+  '<p id="share-status" role="status"></p>'+
+  '<details class="copy"><summary>What’s new in v'+GAME_VERSION+'?</summary>'+newsItems()+'</details>'+
+  '<details class="copy"><summary>Privacy &amp; saves</summary>'+
+  '<p>No account is needed to play. Geng Kuih saves your progress and settings in this browser when storage is available. There’s no automatic cloud sync.</p>'+
+  '<p>Backups are created and read on your device. Anyone with your file or code can restore your game, so keep it private. Clear save data removes the browser save. It leaves copies you downloaded or copied alone.</p>'+
+  '<p>Share game sends the game link without your save. Tips are optional and handled by Ko-fi or your payment app. The game doesn’t collect payment details. GitHub feedback is public when you post it.</p></details>'+
+  '<details class="copy"><summary>Credits &amp; disclaimer</summary>'+
+  '<p><b class="byline">Created with ChatGPT by OpenAI.</b> ChatGPT generated the code, illustrations, story text, music and sound effects. NazRain shaped the concept, directed the work and playtested the game.</p>'+
+  '<p>Typefaces by the Fraunces, DM Sans and Caveat project authors, under the SIL Open Font License.</p>'+
+  '<h3>Disclaimer</h3>'+
+  '<p>This independent game is not affiliated with or endorsed by OpenAI. The characters and stories are fictional, inspired by Malaysian food and places.</p></details>'+
   stack(button('close','Back to menu')),true,'about');
+ if(tip)$('#tip-link').href=tip;
 }
 function options(focus){
  const setting=(act,name,pic,on)=>'<button class="setting" role="switch" aria-checked="'+on+'" data-act="'+act+'">'+icon(pic)+name+'<b aria-hidden="true">'+(on?'On':'Off')+'</b></button>';
  show('options',heading('Options','Geng Kuih')+
   '<div class="options">'+setting('music-setting','Ambient music','music',progress.music)+setting('sound-setting','Sound effects',progress.sound?'sound':'mute',progress.sound)+setting('pattern','Tile patterns','tile',progress.pattern)+'</div>'+
-  '<p class="small">'+(storageOK?'Saved in this browser · '+progress.cleared+' / '+LIMIT+' levels cleared':'Saving is unavailable. Progress lasts for this tab.')+'</p>'+
+  '<section class="backups" aria-labelledby="backup-heading"><div class="backup-heading"><h3 id="backup-heading">Save progress</h3><b>'+progress.cleared+' / '+LIMIT+' cleared</b></div>'+
+  '<p class="small">'+(storageOK?'Move your game between devices.':'Saving is unavailable. Back up your game before leaving.')+'</p>'+
+  '<div class="backup-actions">'+button('download-save',icon('save')+' Download save','alt')+button('upload-save',icon('upload')+' Upload save','alt')+'</div>'+
+  '<input type="file" id="backup-file" accept=".json,application/json" hidden>'+
+  button('backup-code',icon('copy')+' Use a backup code','link code-link')+
+  '<p id="backup-status" class="small" role="status"></p></section>'+
   stack(button('erase',icon('trash')+' Clear save data','link erase')+button('back-options',state?'Back to pause':'Back to menu')),true,'settings');
+ const input=$('#backup-file');
+ input.onchange=()=>previewSave(input);
  if(focus)modal.querySelector('[data-act="'+focus+'"]').focus({preventScroll:true});
+}
+function backupStatus(message,error=false){
+ const status=$('#backup-status');
+ status.textContent=message;
+ status.classList.toggle('failed',error);
+}
+function downloadSave(){
+ try{
+  // Each game action already checkpoints progress, including in a temporary tab.
+  // A standalone replay must never replace a player's campaign board.
+  const {name,blob}=makeBackup(progress,key);
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);link.download=name;link.hidden=true;
+  modal.append(link);
+  try{link.click()}finally{
+   link.remove();
+   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }
+  backupStatus('Check Downloads for your .json file. No file? Use a backup code instead.');
+ }catch{backupStatus('Couldn’t download a backup. Try a backup code instead.',true)}
+}
+function backupCodes(){
+ show('backup-code',heading('Backup code','Save progress')+
+  '<p>Copy your code to a private note. On your other device, paste it here to restore your game.</p>'+
+  '<div class="code-fields"><label for="code-out">Your current save</label>'+
+  '<textarea id="code-out" rows="2" readonly spellcheck="false" autocomplete="off"></textarea>'+
+  button('copy-code',icon('copy')+' Copy code','alt')+
+  '<p id="copy-status" class="small" role="status">Keep this code private.</p>'+
+  '<label for="code-in">Restore from a code</label>'+
+  '<textarea id="code-in" placeholder="Paste your backup code here" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>'+
+  '<p id="code-error" role="alert"></p>'+
+  button('check-code','Preview save')+'</div>'+button('close','Back to Options','link'),true,'codes');
+ const output=$('#code-out');
+ try{output.value=makeBackupCode(progress,key)}
+ catch{
+  output.value='';control('copy-code').disabled=true;
+  $('#copy-status').textContent='Couldn’t create a code for this save.';
+ }
+}
+async function copyBackupCode(){
+ const output=$('#code-out'),status=$('#copy-status');
+ if(!output.value)return;
+ output.focus();output.select();
+ try{
+  await window.navigator.clipboard.writeText(output.value);
+  status.textContent='Code copied. Keep it somewhere private.';
+ }catch{
+  status.textContent='Code selected. Use your device’s Copy command.';
+ }
+}
+function checkBackupCode(){
+ let backup;
+ const input=$('#code-in');
+ try{backup=readBackupCode(input.value,key)}
+ catch{
+  $('#code-error').textContent='Paste a complete Geng Kuih code. Your progress is unchanged.';
+  input.focus();return;
+ }
+ showRestore(backup,'code');
+}
+function saveLocation(p){
+ if(!p.started)return p.journey==='tutorial'?'Kopi’s tutorial':p.journey==='meet'?'Meet '+worlds[0].name:'New game';
+ return worlds[Math.floor((p.current-1)/100)].city+' · Level '+(1+(p.current-1)%100);
+}
+function saveSummary(p,label){
+ const d=p.saved||p.practiceSave;
+ return '<div class="save-summary"><span>'+label+'</span><strong>'+saveLocation(p)+'</strong><small>'+
+  p.cleared+' / '+LIMIT+' cleared'+(d?' · '+d.seats.length+' seated':'')+'</small></div>';
+}
+async function previewSave(input){
+ const file=input.files?.[0];
+ if(!file)return;
+ input.value=''; // Re-selecting the same file after cancellation must also work.
+ const upload=control('upload-save');
+ upload.disabled=true;backupStatus('Checking backup…');
+ try{
+  const backup=await readBackup(file,key);
+  if(currentDialog!=='options'||input!==$('#backup-file'))return;
+  showRestore(backup,'file');
+ }catch(error){
+  if(currentDialog!=='options'||input!==$('#backup-file'))return;
+  backupStatus((error instanceof BackupError?error.message:'Couldn’t read this file.')+' Your progress is unchanged.',true);
+  upload.focus();
+ }finally{upload.disabled=false}
+}
+function showRestore(backup,source){
+  const when=backup.date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+  const older=backup.progress.cleared<progress.cleared;
+  show('restore-save',heading('Restore save?','Geng Kuih')+
+   '<div class="save-comparison">'+saveSummary(progress,'This browser')+saveSummary(backup.progress,'Backup')+'</div>'+
+   '<p class="small">Backup made '+when+'</p>'+
+   '<p class="replace-warning">'+(older?'<b>This backup has fewer levels cleared.</b> ':'')+
+   'Restoring replaces your progress and settings in this browser. The two saves won’t merge.</p>'+
+   '<p role="alert" id="restore-error"></p>'+
+   stack('<button class="alt" data-act="close" data-main>Cancel</button>'+button('restore-save','Restore save')),true,'restore-dialog');
+  pendingRestore={progress:backup.progress,source};
+}
+function confirmRestore(){
+ if(!pendingRestore)return;
+ const next=JSON.stringify(pendingRestore.progress);
+ try{
+  if(localStorage.getItem(key)!==raw){
+   $('#restore-error').textContent='Your save changed in another tab. Reopen the game and try again.';
+   return;
+  }
+  // A single atomic write. Leave the current board and save intact on failure.
+  localStorage.setItem(key,next);
+ }catch{
+  $('#restore-error').textContent='This browser couldn’t save the backup. Allow site storage and try again. Your progress is unchanged.';
+  return;
+ }
+ progress=pendingRestore.progress;raw=next;storageOK=true;markNewsSeen();resetGestures();
+ home('Save restored. '+saveLocation(progress)+' · '+progress.cleared+' / '+LIMIT+' cleared.');
 }
 function warnErase(failed=false){
  show('warning',icon('alert')+heading('Clear all save data?')+
@@ -748,11 +973,15 @@ function resetToMenu(){
 function clearSave(){
  try{localStorage.removeItem(key);storageOK=true}
  catch{if(raw!==null){warnErase(true);return}}
+ try{localStorage.removeItem(newsKey)}catch{}
  raw=null;resetToMenu();
 }
-// A reset in another tab must not be reversed by an older game still open here.
+// Invalidate stale boards and pending restores if another tab changes this save.
 window.addEventListener('storage',e=>{
- if(e.key===key&&e.newValue===null){raw=null;resetToMenu()}
+ if(e.key!==key||e.newValue===raw)return;
+ if(e.newValue===null){raw=null;resetToMenu();return}
+ raw=e.newValue;progress=readProgress(raw,newSeed());storageOK=true;
+ resetGestures();home('Save updated in another tab. '+saveLocation(progress)+'.');
 });
 const pages=[
  ['start','Find the first seat','Place one Kopi in each colour, row and column. No two can touch, even diagonally. Yellow has only one tile. <b>Double-click or double-tap</b> it to seat Kopi. You can also choose <b>Place</b> and tap once.'],
@@ -791,4 +1020,5 @@ function guide(index,rules=false){
 function endGuide(){pause()}
 
 home('',false);
+announceUpdate();
 
